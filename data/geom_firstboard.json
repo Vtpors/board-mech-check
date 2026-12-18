@@ -1,0 +1,294 @@
+{
+ "project": {
+  "uuid": "0e75458dd688432384a4afc1ea3dfd78",
+  "name": "我的第一块电路板",
+  "ready": true
+ },
+ "pcb": {
+  "uuid": "40680ccdd4c33ce5",
+  "name": "PCB1",
+  "board": "Board1"
+ },
+ "units": {
+  "source": "mil",
+  "output": "mm"
+ },
+ "errors": [],
+ "outline": {
+  "sources": [
+   [
+    "R",
+    0,
+    0,
+    3937.0079,
+    3937.0079,
+    0,
+    196.8504
+   ]
+  ],
+  "shape_count": 1,
+  "bbox_mm": [
+   0.0,
+   -100.0,
+   100.0,
+   0.0
+  ],
+  "size_mm": [
+   100.0,
+   100.0
+  ]
+ },
+ "holes": [
+  {
+   "source": "fill_circle",
+   "layer": 12,
+   "cx_mm": 4.65,
+   "cy_mm": -4.65,
+   "r_mm": 1.6,
+   "d_mm": 3.2
+  },
+  {
+   "source": "fill_circle",
+   "layer": 12,
+   "cx_mm": 4.65,
+   "cy_mm": -95.35,
+   "r_mm": 1.6,
+   "d_mm": 3.2
+  },
+  {
+   "source": "fill_circle",
+   "layer": 12,
+   "cx_mm": 95.35,
+   "cy_mm": -95.35,
+   "r_mm": 1.6,
+   "d_mm": 3.2
+  },
+  {
+   "source": "fill_circle",
+   "layer": 12,
+   "cx_mm": 95.35,
+   "cy_mm": -4.65,
+   "r_mm": 1.6,
+   "d_mm": 3.2
+  }
+ ],
+ "components": [
+  {
+   "designator": "LED1",
+   "x_mm": 86.487,
+   "y_mm": -46.99,
+   "rotation": 0.0,
+   "layer": 1,
+   "footprint": "LED0805-R-RD_RED",
+   "height_mm": 0.81,
+   "height_source": "drc"
+  },
+  {
+   "designator": "LED2",
+   "x_mm": 87.122,
+   "y_mm": -54.229,
+   "rotation": 0.0,
+   "layer": 1,
+   "footprint": "LED0805-R-RD_RED",
+   "height_mm": 0.81,
+   "height_source": "drc"
+  },
+  {
+   "designator": "R1",
+   "x_mm": 76.581,
+   "y_mm": -46.863,
+   "rotation": 0.0,
+   "layer": 1,
+   "footprint": "R0805",
+   "height_mm": 0.61,
+   "height_source": "drc"
+  },
+  {
+   "designator": "R2",
+   "x_mm": 76.327,
+   "y_mm": -54.102,
+   "rotation": 0.0,
+   "layer": 1,
+   "footprint": "R0805",
+   "height_mm": 0.61,
+   "height_source": "drc"
+  },
+  {
+   "designator": "USB1",
+   "x_mm": 94.996,
+   "y_mm": -48.133,
+   "rotation": 0.0,
+   "layer": 1,
+   "footprint": "MICRO-USB-SMD_MICROXNJ_1",
+   "height_mm": 2.76,
+   "height_source": "drc"
+  }
+ ],
+ "component_count": 5,
+ "heights": {
+  "drc_rule_used": true,
+  "drc_mm": {
+   "LED1": 0.81,
+   "LED2": 0.81,
+   "R1": 0.61,
+   "R2": 0.61,
+   "USB1": 2.76
+  },
+  "fallback": {},
+  "unresolved": [],
+  "coverage": "5/5",
+  "drc_restored": true
+ },
+ "pads": [
+  {
+   "x_mm": 85.4354,
+   "y_mm": -46.99,
+   "hole": null,
+   "net": "GND",
+   "number": "2",
+   "layer": 1
+  },
+  {
+   "x_mm": 87.536,
+   "y_mm": -46.99,
+   "hole": null,
+   "net": "$1N2",
+   "number": "1",
+   "layer": 1
+  },
+  {
+   "x_mm": 86.0704,
+   "y_mm": -54.229,
+   "hole": null,
+   "net": "GND",
+   "number": "2",
+   "layer": 1
+  },
+  {
+   "x_mm": 88.171,
+   "y_mm": -54.229,
+   "hole": null,
+   "net": "$1N3",
+   "number": "1",
+   "layer": 1
+  },
+  {
+   "x_mm": 77.5818,
+   "y_mm": -46.863,
+   "hole": null,
+   "net": "$1N2",
+   "number": "2",
+   "layer": 1
+  },
+  {
+   "x_mm": 75.5802,
+   "y_mm": -46.863,
+   "hole": null,
+   "net": "+5V",
+   "number": "1",
+   "layer": 1
+  },
+  {
+   "x_mm": 77.3278,
+   "y_mm": -54.102,
+   "hole": null,
+   "net": "$1N3",
+   "number": "2",
+   "layer": 1
+  },
+  {
+   "x_mm": 75.3262,
+   "y_mm": -54.102,
+   "hole": null,
+   "net": "+5V",
+   "number": "1",
+   "layer": 1
+  },
+  {
+   "x_mm": 93.665,
+   "y_mm": -46.8325,
+   "hole": null,
+   "net": "GND",
+   "number": "5",
+   "layer": 1
+  },
+  {
+   "x_mm": 93.665,
+   "y_mm": -47.4828,
+   "hole": null,
+   "net": "",
+   "number": "4",
+   "layer": 1
+  },
+  {
+   "x_mm": 93.665,
+   "y_mm": -48.133,
+   "hole": null,
+   "net": "",
+   "number": "3",
+   "layer": 1
+  },
+  {
+   "x_mm": 93.665,
+   "y_mm": -48.7832,
+   "hole": null,
+   "net": "",
+   "number": "2",
+   "layer": 1
+  },
+  {
+   "x_mm": 93.665,
+   "y_mm": -49.4335,
+   "hole": null,
+   "net": "+5V",
+   "number": "1",
+   "layer": 1
+  },
+  {
+   "x_mm": 93.6549,
+   "y_mm": -45.7073,
+   "hole": [
+    "ROUND",
+    27.56
+   ],
+   "net": "",
+   "number": "6",
+   "layer": 12
+  },
+  {
+   "x_mm": 93.6549,
+   "y_mm": -50.5587,
+   "hole": [
+    "ROUND",
+    27.56
+   ],
+   "net": "",
+   "number": "9",
+   "layer": 12
+  },
+  {
+   "x_mm": 96.3371,
+   "y_mm": -51.7576,
+   "hole": [
+    "SLOT",
+    27.56,
+    43.307
+   ],
+   "net": "",
+   "number": "8",
+   "layer": 12
+  },
+  {
+   "x_mm": 96.3371,
+   "y_mm": -44.5084,
+   "hole": [
+    "SLOT",
+    27.56,
+    43.307
+   ],
+   "net": "",
+   "number": "7",
+   "layer": 12
+  }
+ ]
+}
