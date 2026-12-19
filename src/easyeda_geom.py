@@ -117,9 +117,9 @@ def _pad_half_from_shape(shape, angle_deg: float):
     if isinstance(shape[0], str):
         cmd = shape[0].upper()
         nums = [float(v) for v in shape[1:] if isinstance(v, (int, float))] if len(shape) > 1 else []
-        if cmd == "ELLIPSE" and len(nums) >= 2:
+        if cmd in ("ELLIPSE", "OVAL", "NGON") and len(nums) >= 2:
             hw, hh = nums[0] / 2.0, nums[1] / 2.0
-        elif cmd in ("RECT", "RECTANGLE", "SQUARE", "OBLONG") and len(nums) >= 1:
+        elif cmd in ("RECT", "RECTANGLE", "SQUARE") and len(nums) >= 1:
             hw = nums[0] / 2.0
             hh = nums[1] / 2.0 if len(nums) >= 2 else hw
     else:
@@ -220,11 +220,23 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
 
     # ---- 焊盘（含钻孔）+ 统一孔表（焊盘钻孔 + MULTI 层 Fill 圆） ----
     comp_of_pad = {}
-    for c in raw.get("components") or []:
+    raw_components = raw.get("components") or []
+    pad_records = raw.get("pads") or []
+    for c in raw_components:
         des = c.get("designator")
+        cid = c.get("id") or ""
         for pp in c.get("pads") or []:
-            if pp.get("id"):
-                comp_of_pad[pp["id"]] = des
+            sid = pp.get("id")
+            if not sid:
+                continue
+            # 实测：comp.getState_Pads() 给的是短后缀（如 "e22"）；
+            # 焊盘完整 ID = 器件 ID + 短后缀（如 "cc8d9c7c0064ce79" + "e22"）。
+            # 短后缀本身会在不同器件间重复（e8/e9…），所以必须带上器件 ID 拼接匹配。
+            full = cid + sid if cid else ""
+            for p in pad_records:
+                pid = p.get("id") or ""
+                if (full and pid == full) or (not full and pid.endswith(sid) and p.get("number") == pp.get("num")):
+                    comp_of_pad[pid] = des
 
     holes = []
     pads_out = []
@@ -239,6 +251,7 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
         hole = p.get("hole")
         des = comp_of_pad.get(pid)
         rec = {
+            "id": pid,
             "x_mm": _num(px * MIL2MM), "y_mm": _num(py * MIL2MM),
             "hole": hole, "hole_mm": None,
             "net": p.get("net") or "", "number": p.get("number"),
@@ -283,7 +296,7 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
     fallback = {}
     unresolved = []
     pad_by_id = {p["id"]: p for p in raw.get("pads") or [] if p.get("id")}
-    for c in raw.get("components") or []:
+    for c in raw_components:
         des = c.get("designator")
         props = c.get("props") or {}
         fp = props.get("Footprint")
@@ -304,9 +317,8 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
         # 器件占位 = 其所有焊盘（按形状旋转后）的外接矩形；接口遮挡检查用
         bb = None
         xs_b, ys_b = [], []
-        for pp in c.get("pads") or []:
-            p = pad_by_id.get(pp.get("id"))
-            if not p:
+        for p in pad_records:
+            if comp_of_pad.get(p.get("id")) != des:
                 continue
             px, py = float(p.get("x") or 0.0), float(p.get("y") or 0.0)
             prot = float(p.get("rotation") or 0.0)

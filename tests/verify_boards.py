@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """离线回归：检查 data/geom_*.json 的关键期望（不依赖 EDA）。
 
+覆盖：板框、器件、高度覆盖、统一孔表（焊盘钻孔 + MULTI 层 Fill 圆）、器件焊盘包围盒。
 跑法：
     python tests/verify_boards.py
 """
@@ -38,9 +39,20 @@ def main() -> int:
           [round(v, 2) for v in d["outline"]["size_mm"]] == [43.18, 38.10],
           str(d["outline"]["size_mm"]))
     check("无报错", not d["errors"], str(d["errors"]))
-    # 取样：R1 高度 0.6mm 左右
     r1 = next(c for c in d["components"] if c["designator"] == "R1")
     check("R1 高度≈0.6mm", r1["height_mm"] is not None and abs(r1["height_mm"] - 0.61) < 0.05, str(r1["height_mm"]))
+    # 统一孔表：6 个焊盘钻孔 = J1 4 槽孔 + J2 2 圆孔，全部金属化
+    check("孔 6 个", len(d["holes"]) == 6, str(len(d["holes"])))
+    check("4 槽孔 + 2 圆孔",
+          sum(h["kind"] == "slot" for h in d["holes"]) == 4 and
+          sum(h["kind"] == "round" for h in d["holes"]) == 2,
+          str([h["kind"] for h in d["holes"]]))
+    check("全部金属化", all(h["plated"] for h in d["holes"]), str([h["plated"] for h in d["holes"]]))
+    check("孔归属 J1/J2",
+          {h["designator"] for h in d["holes"]} == {"J1", "J2"},
+          str({h["designator"] for h in d["holes"]}))
+    check("器件焊盘包围盒全覆盖", all(c.get("pads_bbox_mm") for c in d["components"]),
+          str([c["designator"] for c in d["components"] if not c.get("pads_bbox_mm")]))
 
     print("== 我的第一块电路板 ==")
     d = load("geom_firstboard.json")
@@ -49,14 +61,32 @@ def main() -> int:
     check("板框 100 x 100 mm",
           [round(v, 2) for v in d["outline"]["size_mm"]] == [100.0, 100.0],
           str(d["outline"]["size_mm"]))
-    check("4 个圆孔", len(d["holes"]) == 4, str(len(d["holes"])))
-    check("圆孔全为 Ø3.2mm", all(abs(h["d_mm"] - 3.2) < 0.01 for h in d["holes"]),
-          str([h["d_mm"] for h in d["holes"]]))
-    # 孔位：四角 (4.65, 95.35) 附近
-    xs = sorted(round(h["cx_mm"], 2) for h in d["holes"])
-    ys = sorted(round(h["cy_mm"], 2) for h in d["holes"])
+    check("孔 8 个（4 Fill + 4 焊盘）", len(d["holes"]) == 8, str(len(d["holes"])))
+    m3 = [h for h in d["holes"] if h["source"] == "fill_circle"]
+    check("4 个安装孔(Fill, 非金属化)", len(m3) == 4 and all(not h["plated"] for h in m3), str(len(m3)))
+    check("安装孔全为 Ø3.2mm 圆孔",
+          all(h["kind"] == "round" and abs(h["d_mm"] - 3.2) < 0.01 for h in m3),
+          str([h.get("d_mm") for h in m3]))
+    xs = sorted(round(h["cx_mm"], 2) for h in m3)
+    ys = sorted(round(h["cy_mm"], 2) for h in m3)
     check("孔位 x=[4.65,4.65,95.35,95.35]", xs == [4.65, 4.65, 95.35, 95.35], str(xs))
     check("孔位 y=[-95.35,-95.35,-4.65,-4.65]", ys == [-95.35, -95.35, -4.65, -4.65], str(ys))
+    usb_holes = [h for h in d["holes"] if h["source"] == "pad_hole"]
+    check("USB1 焊盘孔 4 个（2 圆 0.7 + 2 槽 0.7×1.1）",
+          len(usb_holes) == 4 and all(h["designator"] == "USB1" and h["plated"] for h in usb_holes),
+          str([(h["kind"], h.get("d_mm"), h.get("w_mm"), h.get("l_mm")) for h in usb_holes]))
+    slots = [h for h in usb_holes if h["kind"] == "slot"]
+    check("USB 槽孔 0.7 x 1.1mm（横向）",
+          len(slots) == 2 and all(abs(h["w_mm"] - 0.7) < 0.01 and abs(h["l_mm"] - 1.1) < 0.01 for h in slots),
+          str([(h.get("w_mm"), h.get("l_mm")) for h in slots]))
+    usb = next(c for c in d["components"] if c["designator"] == "USB1")
+    bb = usb.get("pads_bbox_mm")
+    check("USB1 包围盒 ≈ [92.67,-51.77,97.24,-44.49]",
+          bb is not None and
+          all(abs(a - b) < 0.05 for a, b in zip(bb, [92.6655, -51.7741, 97.2375, -44.4919])),
+          str(bb))
+    check("器件焊盘包围盒全覆盖", all(c.get("pads_bbox_mm") for c in d["components"]),
+          str([c["designator"] for c in d["components"] if not c.get("pads_bbox_mm")]))
 
     print("== 底盘PCB ==")
     d = load("geom_chassis.json")
@@ -70,6 +100,17 @@ def main() -> int:
     conns = [c for c in d["components"] if c["designator"].startswith(("J_", "CN"))]
     check("接口 17 个", len(conns) == 17, str(len(conns)))
     check("无未解析高度", d["heights"]["unresolved"] == [], str(d["heights"]["unresolved"]))
+    check("孔 156 个（154 圆 + 2 槽）",
+          len(d["holes"]) == 156 and sum(h["kind"] == "slot" for h in d["holes"]) == 2,
+          f'{len(d["holes"])}, slots={sum(h["kind"] == "slot" for h in d["holes"])}')
+    check("孔全部归属到器件", all(h.get("designator") for h in d["holes"]),
+          str(sum(1 for h in d["holes"] if not h.get("designator"))))
+    f1_slots = [h for h in d["holes"] if h["designator"] == "F1"]
+    check("F1 槽孔 0.7 x 1.8mm", len(f1_slots) == 2 and all(
+        abs(h["w_mm"] - 0.7) < 0.01 and abs(h["l_mm"] - 1.8) < 0.01 for h in f1_slots),
+        str(f1_slots))
+    check("器件焊盘包围盒全覆盖", all(c.get("pads_bbox_mm") for c in d["components"]),
+          str([c["designator"] for c in d["components"] if not c.get("pads_bbox_mm")]))
 
     print()
     print(f"{n - len(failures)}/{n} 通过")

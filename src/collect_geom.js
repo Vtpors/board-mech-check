@@ -61,6 +61,7 @@ try {
       padList = ps.map(p => ({ id: p.primitiveId, num: p.padNumber, net: p.net }));
     } catch (e) {}
     return {
+      id: c.getState_PrimitiveId(),
       designator: c.getState_Designator(),
       x: c.getState_X(), y: c.getState_Y(),
       rotation: c.getState_Rotation(),
