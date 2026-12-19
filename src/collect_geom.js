@@ -48,33 +48,50 @@ try {
   out.doc = { tab, ready, act };
 } catch (e) { out.errors.push("openDocument: " + String(e)); return out; }
 
-// ---------- 4) 器件 ----------
+// ---------- 4) 器件（带焊盘 ID 列表，用于算器件占位/接口范围） ----------
 try {
   const ids = await eda.pcb_PrimitiveComponent.getAllPrimitiveId();
   const comps = ids && ids.length ? await eda.pcb_PrimitiveComponent.get(ids) : [];
   out.components = (comps || []).map(c => {
     let props = {};
     try { props = c.getState_OtherProperty() || {}; } catch (e) {}
+    let padList = [];
+    try {
+      const ps = c.getState_Pads() || [];
+      padList = ps.map(p => ({ id: p.primitiveId, num: p.padNumber, net: p.net }));
+    } catch (e) {}
     return {
       designator: c.getState_Designator(),
       x: c.getState_X(), y: c.getState_Y(),
       rotation: c.getState_Rotation(),
       layer: c.getState_Layer(),
+      pads: padList,
       props
     };
   });
 } catch (e) { out.errors.push("components: " + String(e)); out.components = []; }
 
-// ---------- 5) 焊盘（含钻孔） ----------
+// ---------- 5) 焊盘（含钻孔、旋转、形状/金属化） ----------
+// 注意：孔的坐标/尺寸单位均为 mil；旋转为度。getState_Hole() 返回值：
+//   ['ROUND', 直径] / ['RECT', 宽, 高] / ['SLOT', 宽, 总长] / ['ROUND_RECT', 宽, 高, 圆角]
 try {
   const ids = await eda.pcb_PrimitivePad.getAllPrimitiveId();
   const pads = ids && ids.length ? await eda.pcb_PrimitivePad.get(ids) : [];
-  out.pads = (pads || []).map(p => ({
-    x: p.getState_X(), y: p.getState_Y(),
-    hole: p.getState_Hole(), net: p.getState_Net(),
-    number: p.getState_PadNumber(), layer: p.getState_Layer(),
-    padType: p.getState_PadType(), metallization: p.getState_Metallization()
-  }));
+  out.pads = (pads || []).map(p => {
+    const rec = {
+      id: p.getState_PrimitiveId(),
+      x: p.getState_X(), y: p.getState_Y(),
+      hole: p.getState_Hole(), net: p.getState_Net(),
+      number: p.getState_PadNumber(), layer: p.getState_Layer(),
+      padType: p.getState_PadType(), metallization: p.getState_Metallization()
+    };
+    try { rec.rotation = p.getState_Rotation(); } catch (e) {}
+    try { rec.holeRotation = p.getState_HoleRotation(); } catch (e) {}
+    try { rec.holeOffsetX = p.getState_HoleOffsetX(); } catch (e) {}
+    try { rec.holeOffsetY = p.getState_HoleOffsetY(); } catch (e) {}
+    try { rec.pad = p.getState_Pad(); } catch (e) {}
+    return rec;
+  });
 } catch (e) { out.errors.push("pads: " + String(e)); out.pads = []; }
 
 // ---------- 6) Fill 图元（圆形挖槽 / M3 孔常在这里） ----------

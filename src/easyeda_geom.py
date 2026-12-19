@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -87,6 +88,96 @@ def _num(x):
         return x
 
 
+def _truthy(v) -> bool:
+    if isinstance(v, str):
+        return v.strip().lower() not in ("", "false", "0", "no", "none", "null")
+    return bool(v)
+
+
+def _norm_angle(a) -> float:
+    """角度规范到 (-180, 180]。"""
+    a = float(a or 0) % 360.0
+    if a > 180.0:
+        a -= 360.0
+    return round(a, 3)
+
+
+def _pad_half_from_shape(shape, angle_deg: float):
+    """从焊盘形状（getState_Pad 返回）估算旋转后的 AABB 半宽/半高（源单位 mil）。
+
+    已知形态：
+      ['ELLIPSE', w, h]            圆/椭圆焊盘
+      ['RECT', w, h] / 方块       矩形焊盘
+      [x1,y1,x2,y2,...]           多边形点列
+    认不出时返回 (0, 0)（退化为只用焊盘中心）。
+    """
+    if not isinstance(shape, (list, tuple)) or not shape:
+        return 0.0, 0.0
+    hw = hh = None
+    if isinstance(shape[0], str):
+        cmd = shape[0].upper()
+        nums = [float(v) for v in shape[1:] if isinstance(v, (int, float))] if len(shape) > 1 else []
+        if cmd == "ELLIPSE" and len(nums) >= 2:
+            hw, hh = nums[0] / 2.0, nums[1] / 2.0
+        elif cmd in ("RECT", "RECTANGLE", "SQUARE", "OBLONG") and len(nums) >= 1:
+            hw = nums[0] / 2.0
+            hh = nums[1] / 2.0 if len(nums) >= 2 else hw
+    else:
+        try:
+            nums = [float(v) for v in shape]
+            if len(nums) >= 6 and len(nums) % 2 == 0:
+                xs = nums[0::2]; ys = nums[1::2]
+                hw = (max(xs) - min(xs)) / 2.0
+                hh = (max(ys) - min(ys)) / 2.0
+        except Exception:
+            pass
+    if hw is None:
+        return 0.0, 0.0
+    a = math.radians(angle_deg)
+    ca, sa = abs(math.cos(a)), abs(math.sin(a))
+    return hw * ca + hh * sa, hw * sa + hh * ca
+
+
+def _norm_hole_from_pad(hole, p: dict, cx_mm: float, cy_mm: float, angle: float, comp: str):
+    """把焊盘钻孔数组（mil）规整成统一孔对象（mm）。
+
+    诊断依据（lceda-pro doc api）：
+      ROUND      ['ROUND', 直径]
+      SLOT       ['SLOT', 宽, 总长]（总长含两端半圆；G85 槽心距 = 总长 - 宽）
+      RECT/SQUARE['RECT', 宽, 高]
+      ROUND_RECT ['ROUND_RECT', 宽, 高, 圆角半径]
+    """
+    t = str(hole[0]).upper()
+    nums = [float(v) for v in hole[1:] if isinstance(v, (int, float))]
+    base = {
+        "source": "pad_hole",
+        "cx_mm": _num(cx_mm), "cy_mm": _num(cy_mm),
+        "angle_deg": _norm_angle(angle),
+        "plated": _truthy(p.get("metallization")),
+        "layer": p.get("layer"),
+        "net": p.get("net") or "",
+        "pad_number": p.get("number"),
+        "designator": comp,
+        "raw": hole,
+    }
+    if t == "ROUND" and nums:
+        d = nums[0] * MIL2MM
+        base.update({"kind": "round", "d_mm": _num(d), "r_mm": _num(d / 2.0)})
+    elif t == "SLOT" and len(nums) >= 2:
+        base.update({"kind": "slot", "w_mm": _num(nums[0] * MIL2MM), "l_mm": _num(nums[1] * MIL2MM)})
+    elif t in ("RECT", "SQUARE") and nums:
+        w = nums[0] * MIL2MM
+        h = (nums[1] if len(nums) > 1 else nums[0]) * MIL2MM
+        base.update({"kind": "rect", "w_mm": _num(w), "l_mm": _num(h)})
+    elif t == "ROUND_RECT" and len(nums) >= 2:
+        base.update({"kind": "round_rect", "w_mm": _num(nums[0] * MIL2MM),
+                     "l_mm": _num(nums[1] * MIL2MM),
+                     "r_mm": _num((nums[2] if len(nums) > 2 else 0.0) * MIL2MM)})
+    else:
+        base.update({"kind": t.lower() or "unknown", "raw": hole})
+    return base
+
+
 # ------------------------------------------------------------------ 主流程
 
 def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True) -> dict:
@@ -127,15 +218,57 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
         outline["size_mm"] = [_num(bx.width * MIL2MM), _num(bx.height * MIL2MM)]
     result["outline"] = outline
 
-    # ---- Fill 里的圆形孔（M3 挖槽常在这里） ----
+    # ---- 焊盘（含钻孔）+ 统一孔表（焊盘钻孔 + MULTI 层 Fill 圆） ----
+    comp_of_pad = {}
+    for c in raw.get("components") or []:
+        des = c.get("designator")
+        for pp in c.get("pads") or []:
+            if pp.get("id"):
+                comp_of_pad[pp["id"]] = des
+
     holes = []
+    pads_out = []
+    for p in raw.get("pads") or []:
+        pid = p.get("id")
+        px = float(p.get("x") or 0.0)
+        py = float(p.get("y") or 0.0)
+        rot = float(p.get("rotation") or 0.0)
+        hrot = float(p.get("holeRotation") or 0.0)
+        hox = float(p.get("holeOffsetX") or 0.0)
+        hoy = float(p.get("holeOffsetY") or 0.0)
+        hole = p.get("hole")
+        des = comp_of_pad.get(pid)
+        rec = {
+            "x_mm": _num(px * MIL2MM), "y_mm": _num(py * MIL2MM),
+            "hole": hole, "hole_mm": None,
+            "net": p.get("net") or "", "number": p.get("number"),
+            "layer": p.get("layer"),
+            "plated": _truthy(p.get("metallization")),
+            "rotation_deg": _num(rot),
+            "hole_rotation_deg": _num(hrot),
+            "pad": p.get("pad"),
+            "designator": des,
+        }
+        if hole:
+            h = _norm_hole_from_pad(hole, p, (px + hox) * MIL2MM, (py + hoy) * MIL2MM,
+                                    rot + hrot, des)
+            holes.append(h)
+            rec["hole_mm"] = {k: h[k] for k in ("kind", "d_mm", "w_mm", "l_mm") if k in h}
+        pads_out.append(rec)
+    result["pads"] = pads_out
+
+    # MULTI 层 Fill 圆：非金属化安装孔（挖槽）在 EDA 里就是这种图元
     for f in raw.get("fills") or []:
         src = f.get("source")
         if src and isinstance(src, list) and src and str(src[0]).upper() == "CIRCLE":
             cx, cy, r = src[1], src[2], src[3]
-            holes.append({"source": "fill_circle", "layer": f.get("layer"),
-                          "cx_mm": _num(cx * MIL2MM), "cy_mm": _num(cy * MIL2MM),
-                          "r_mm": _num(r * MIL2MM), "d_mm": _num(2 * r * MIL2MM)})
+            holes.append({
+                "source": "fill_circle", "kind": "round", "plated": False,
+                "layer": f.get("layer"), "net": f.get("net") or "",
+                "cx_mm": _num(cx * MIL2MM), "cy_mm": _num(cy * MIL2MM),
+                "r_mm": _num(r * MIL2MM), "d_mm": _num(2 * r * MIL2MM),
+                "designator": None, "raw": src,
+            })
     result["holes"] = holes
 
     # ---- 高度：DRC（主）+ LCSC 属性（兜底） ----
@@ -149,6 +282,7 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
     comps_out = []
     fallback = {}
     unresolved = []
+    pad_by_id = {p["id"]: p for p in raw.get("pads") or [] if p.get("id")}
     for c in raw.get("components") or []:
         des = c.get("designator")
         props = c.get("props") or {}
@@ -167,6 +301,24 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
                         break
         if h_mm is None:
             unresolved.append(des)
+        # 器件占位 = 其所有焊盘（按形状旋转后）的外接矩形；接口遮挡检查用
+        bb = None
+        xs_b, ys_b = [], []
+        for pp in c.get("pads") or []:
+            p = pad_by_id.get(pp.get("id"))
+            if not p:
+                continue
+            px, py = float(p.get("x") or 0.0), float(p.get("y") or 0.0)
+            prot = float(p.get("rotation") or 0.0)
+            ex, ey = _pad_half_from_shape(p.get("pad"), prot)
+            if ex == 0.0 and ey == 0.0 and p.get("hole"):
+                d = float((p.get("hole") or [0, 0])[1] or 0.0) / 2.0
+                ex = ey = d
+            xs_b += [px - ex, px + ex]
+            ys_b += [py - ey, py + ey]
+        if xs_b:
+            bb = [_num(min(xs_b) * MIL2MM), _num(min(ys_b) * MIL2MM),
+                  _num(max(xs_b) * MIL2MM), _num(max(ys_b) * MIL2MM)]
         comps_out.append({
             "designator": des,
             "x_mm": _num(c.get("x", 0) * MIL2MM),
@@ -176,6 +328,8 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
             "footprint": fp,
             "height_mm": h_mm,
             "height_source": h_src,
+            "pad_count": len(c.get("pads") or []),
+            "pads_bbox_mm": bb,
         })
 
     result["components"] = comps_out
@@ -188,20 +342,6 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
         "coverage": f"{len(comps_out) - len(unresolved)}/{len(comps_out)}",
         "drc_restored": (raw.get("heights") or {}).get("restore"),
     }
-
-    # ---- 焊盘（含钻孔）精简 ----
-    pads_out = []
-    for p in raw.get("pads") or []:
-        hole = p.get("hole")
-        pads_out.append({
-            "x_mm": _num(p.get("x", 0) * MIL2MM),
-            "y_mm": _num(p.get("y", 0) * MIL2MM),
-            "hole": hole,
-            "net": p.get("net"),
-            "number": p.get("number"),
-            "layer": p.get("layer"),
-        })
-    result["pads"] = pads_out
 
     if out_path:
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
