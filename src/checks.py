@@ -156,8 +156,25 @@ def _eval_mount_hole(hole, mh, warn_margin):
             metrics.update({"worst_d_mm": round(D + fab_lo, 3), "allowed_offset_mm": round(allow, 4),
                             "offset_mm": round(dist, 4)})
             if allow < -1e-9:
-                fail(f"按{fab['desc']}最坏孔径 {_f(D + fab_lo)} < {screw} 螺钉大径 {_f(ds)}mm，零偏差也装不进（建议放大孔径或改用精锣/更高档位）")
-                suggestions.append(f"孔径改到 ISO 273 {screw} normal=Ø{_f(ISO273[screw]['normal'])} 或指定精锣 ±0.10；当前工艺：{fab['desc']}")
+                if D + fab_lo < ds - 1e-9:
+                    fail(f"按{fab['desc']}最坏孔径 {_f(D + fab_lo)} < {screw} 螺钉大径 {_f(ds)}mm，零偏差也装不进")
+                else:
+                    fail(f"按{fab['desc']}最坏孔径 {_f(D + fab_lo)} 与 {screw} 大径 {_f(ds)}mm 无侧隙；"
+                         f"再扣结构位置公差 {_f(pos_tol)}mm 后，零偏差也装不进")
+                if fit != "loose":
+                    next_fit = "normal" if fit == "close" else "loose"
+                    next_d = ISO273[screw][next_fit]
+                    suggestions.append(
+                        f"建议 PCB 孔由 {_f(D)}mm 改到 ISO 273 {screw} {next_fit}=Ø{_f(next_d)}mm"
+                        f"（或指定精锣 ±0.10 / 减小结构位置公差）；当前：{fit} 档 + {fab['desc']}")
+                    corr.append({
+                        "side": "pcb", "path": f"pcb.hole_for[{mh.get('id')}]",
+                        "set": {"hole_design_mm": round(next_d, 3)},
+                        "reason": (f"{fit} 档 {_f(D)}mm 在{fab['desc']}下最坏 {_f(D + fab_lo)}mm，与 {screw} 大径 {_f(ds)}mm "
+                                   f"无有效侧隙（再扣位置公差 {_f(pos_tol)}mm）；改 {next_fit} 档 Ø{_f(next_d)}mm 可留出余量"),
+                    })
+                else:
+                    suggestions.append("已是 loose 档仍无侧隙：请改用精锣（±0.10）或减小结构位置公差/换更小螺钉")
             else:
                 margin = allow - dist
                 metrics["margin_mm"] = round(margin, 4)

@@ -1,0 +1,27 @@
+{
+  "name": "case4_enclosure_step",
+  "board": "我的第一块电路板",
+  "source": "外壳 STEP（Fusion 导出）：enclosure.step（原件 D:/嘉立创PCb step文件/外壳（我的第一块pcb）.step）",
+  "coordinate_note": "本文件坐标 = Fusion 外壳模型坐标（mm）：X 同上、Y 已镜像（Fusion Y 朝上）；由 transform(mirror_y + 校准孔 H1) 换算到 PCB 坐标。内腔净高 = 顶盖内表面 z13.63 −(柱顶 z6.50 + 板厚 1.6 假设) = 5.53mm",
+  "warn_margin_mm": 0.03,
+  "cavity": {
+    "height_mm": 5.53,
+    "warn_margin_mm": 0.5
+  },
+  "mounting_holes": [
+    {"id": "H1", "x_mm": 7.15,  "y_mm": 6.15,  "mate": {"type": "screw_clearance", "screw": "M3", "fit": "close"}, "fab": "npth_rout", "pos_tol_mm": 0.05, "match_radius_mm": 5.0},
+    {"id": "H2", "x_mm": 97.85, "y_mm": 6.15,  "mate": {"type": "screw_clearance", "screw": "M3", "fit": "close"}, "fab": "npth_rout", "pos_tol_mm": 0.05, "match_radius_mm": 5.0},
+    {"id": "H3", "x_mm": 7.15,  "y_mm": 96.85, "mate": {"type": "screw_clearance", "screw": "M3", "fit": "close"}, "fab": "npth_rout", "pos_tol_mm": 0.05, "match_radius_mm": 5.0},
+    {"id": "H4", "x_mm": 97.85, "y_mm": 96.85, "mate": {"type": "screw_clearance", "screw": "M3", "fit": "close"}, "fab": "npth_rout", "pos_tol_mm": 0.05, "match_radius_mm": 5.0}
+  ],
+  "interfaces": [
+    {"id": "IF1", "designator": "USB1",
+     "opening": {"cx_mm": 97.4515, "cy_mm": 53.35, "w_mm": 8.0, "h_mm": 11.5},
+     "align_tol_mm": 0.5, "clearance_warn_mm": 0.3, "clearance_mm": 0.5}
+  ],
+  "transform": {
+    "mirror_y": true,
+    "rotate_deg": 0,
+    "calibration": {"hole_id": "H1", "pcb_x_mm": 4.65, "pcb_y_mm": -4.65}
+  }
+}

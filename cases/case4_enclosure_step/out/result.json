@@ -1,0 +1,445 @@
+{
+ "meta": {
+  "project": "我的第一块电路板",
+  "structure_name": "case4_enclosure_step",
+  "generated_at": "2026-12-19 15:08:55",
+  "units": "mm",
+  "transform": {
+   "applied": true,
+   "mirror_y": true,
+   "rotate_deg": 0.0,
+   "translate_mm": [
+    -2.5,
+    1.5
+   ],
+   "calibration": "由校准孔 H1 反推平移 (-2.500, 1.500)"
+  }
+ },
+ "summary": {
+  "status": "FAIL",
+  "mounting_holes": {
+   "status": "FAIL",
+   "PASS": 0,
+   "WARN": 0,
+   "FAIL": 4,
+   "total": 4
+  },
+  "interfaces": {
+   "status": "FAIL",
+   "PASS": 0,
+   "WARN": 0,
+   "FAIL": 1,
+   "total": 1
+  },
+  "height": {
+   "status": "PASS",
+   "PASS": 5,
+   "WARN": 0,
+   "FAIL": 0,
+   "total": 5
+  },
+  "corrections": 5
+ },
+ "mounting_holes": {
+  "status": "FAIL",
+  "items": [
+   {
+    "id": "H1",
+    "status": "FAIL",
+    "target_mm": [
+     4.65,
+     -4.65
+    ],
+    "mate": {
+     "type": "screw_clearance",
+     "screw": "M3",
+     "fit": "close"
+    },
+    "matched_hole": {
+     "kind": "round",
+     "source": "fill_circle",
+     "plated": false,
+     "designator": null,
+     "pad_number": null,
+     "cx_mm": 4.65,
+     "cy_mm": -4.65,
+     "d_mm": 3.2,
+     "w_mm": null,
+     "l_mm": null,
+     "angle_deg": null,
+     "distance_mm": 0.0
+    },
+    "metrics": {
+     "worst_d_mm": 3.0,
+     "allowed_offset_mm": -0.05,
+     "offset_mm": 0.0,
+     "spec_lo_mm": 3.2,
+     "spec_hi_mm": 3.32,
+     "fit": "close",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
+    },
+    "issues": [
+     "按无铜锣孔（普锣）±0.20最坏孔径 3 与 M3 大径 3mm 无侧隙；再扣结构位置公差 0.05mm 后，零偏差也装不进"
+    ],
+    "notes": [
+     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+    ],
+    "suggestions": [
+     "建议 PCB 孔由 3.2mm 改到 ISO 273 M3 normal=Ø3.4mm（或指定精锣 ±0.10 / 减小结构位置公差）；当前：close 档 + 无铜锣孔（普锣）±0.20"
+    ],
+    "candidate_count": 1
+   },
+   {
+    "id": "H2",
+    "status": "FAIL",
+    "target_mm": [
+     95.35,
+     -4.65
+    ],
+    "mate": {
+     "type": "screw_clearance",
+     "screw": "M3",
+     "fit": "close"
+    },
+    "matched_hole": {
+     "kind": "round",
+     "source": "fill_circle",
+     "plated": false,
+     "designator": null,
+     "pad_number": null,
+     "cx_mm": 95.35,
+     "cy_mm": -4.65,
+     "d_mm": 3.2,
+     "w_mm": null,
+     "l_mm": null,
+     "angle_deg": null,
+     "distance_mm": 0.0
+    },
+    "metrics": {
+     "worst_d_mm": 3.0,
+     "allowed_offset_mm": -0.05,
+     "offset_mm": 0.0,
+     "spec_lo_mm": 3.2,
+     "spec_hi_mm": 3.32,
+     "fit": "close",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
+    },
+    "issues": [
+     "按无铜锣孔（普锣）±0.20最坏孔径 3 与 M3 大径 3mm 无侧隙；再扣结构位置公差 0.05mm 后，零偏差也装不进"
+    ],
+    "notes": [
+     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+    ],
+    "suggestions": [
+     "建议 PCB 孔由 3.2mm 改到 ISO 273 M3 normal=Ø3.4mm（或指定精锣 ±0.10 / 减小结构位置公差）；当前：close 档 + 无铜锣孔（普锣）±0.20"
+    ],
+    "candidate_count": 1
+   },
+   {
+    "id": "H3",
+    "status": "FAIL",
+    "target_mm": [
+     4.65,
+     -95.35
+    ],
+    "mate": {
+     "type": "screw_clearance",
+     "screw": "M3",
+     "fit": "close"
+    },
+    "matched_hole": {
+     "kind": "round",
+     "source": "fill_circle",
+     "plated": false,
+     "designator": null,
+     "pad_number": null,
+     "cx_mm": 4.65,
+     "cy_mm": -95.35,
+     "d_mm": 3.2,
+     "w_mm": null,
+     "l_mm": null,
+     "angle_deg": null,
+     "distance_mm": 0.0
+    },
+    "metrics": {
+     "worst_d_mm": 3.0,
+     "allowed_offset_mm": -0.05,
+     "offset_mm": 0.0,
+     "spec_lo_mm": 3.2,
+     "spec_hi_mm": 3.32,
+     "fit": "close",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
+    },
+    "issues": [
+     "按无铜锣孔（普锣）±0.20最坏孔径 3 与 M3 大径 3mm 无侧隙；再扣结构位置公差 0.05mm 后，零偏差也装不进"
+    ],
+    "notes": [
+     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+    ],
+    "suggestions": [
+     "建议 PCB 孔由 3.2mm 改到 ISO 273 M3 normal=Ø3.4mm（或指定精锣 ±0.10 / 减小结构位置公差）；当前：close 档 + 无铜锣孔（普锣）±0.20"
+    ],
+    "candidate_count": 1
+   },
+   {
+    "id": "H4",
+    "status": "FAIL",
+    "target_mm": [
+     95.35,
+     -95.35
+    ],
+    "mate": {
+     "type": "screw_clearance",
+     "screw": "M3",
+     "fit": "close"
+    },
+    "matched_hole": {
+     "kind": "round",
+     "source": "fill_circle",
+     "plated": false,
+     "designator": null,
+     "pad_number": null,
+     "cx_mm": 95.35,
+     "cy_mm": -95.35,
+     "d_mm": 3.2,
+     "w_mm": null,
+     "l_mm": null,
+     "angle_deg": null,
+     "distance_mm": 0.0
+    },
+    "metrics": {
+     "worst_d_mm": 3.0,
+     "allowed_offset_mm": -0.05,
+     "offset_mm": 0.0,
+     "spec_lo_mm": 3.2,
+     "spec_hi_mm": 3.32,
+     "fit": "close",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
+    },
+    "issues": [
+     "按无铜锣孔（普锣）±0.20最坏孔径 3 与 M3 大径 3mm 无侧隙；再扣结构位置公差 0.05mm 后，零偏差也装不进"
+    ],
+    "notes": [
+     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+    ],
+    "suggestions": [
+     "建议 PCB 孔由 3.2mm 改到 ISO 273 M3 normal=Ø3.4mm（或指定精锣 ±0.10 / 减小结构位置公差）；当前：close 档 + 无铜锣孔（普锣）±0.20"
+    ],
+    "candidate_count": 1
+   }
+  ],
+  "corrections": [
+   {
+    "side": "pcb",
+    "path": "pcb.hole_for[H1]",
+    "set": {
+     "hole_design_mm": 3.4
+    },
+    "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+   },
+   {
+    "side": "pcb",
+    "path": "pcb.hole_for[H2]",
+    "set": {
+     "hole_design_mm": 3.4
+    },
+    "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+   },
+   {
+    "side": "pcb",
+    "path": "pcb.hole_for[H3]",
+    "set": {
+     "hole_design_mm": 3.4
+    },
+    "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+   },
+   {
+    "side": "pcb",
+    "path": "pcb.hole_for[H4]",
+    "set": {
+     "hole_design_mm": 3.4
+    },
+    "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+   }
+  ],
+  "notes": []
+ },
+ "interfaces": {
+  "status": "FAIL",
+  "items": [
+   {
+    "id": "IF1",
+    "designator": "USB1",
+    "status": "FAIL",
+    "connector_bbox_mm": [
+     92.665,
+     -51.774,
+     97.237,
+     -44.492
+    ],
+    "connector_center_mm": [
+     94.951,
+     -48.133
+    ],
+    "opening": {
+     "cx_mm": 94.9515,
+     "cy_mm": -51.85,
+     "w_mm": 8.0,
+     "h_mm": 11.5
+    },
+    "metrics": {
+     "offset_mm": 3.717,
+     "align_tol_mm": 0.5,
+     "margins_mm": {
+      "x_min": 1.714,
+      "x_max": 1.714,
+      "y_min": 5.826,
+      "y_max": -1.608
+     },
+     "min_margin_mm": -1.608,
+     "clearance_warn_mm": 0.3
+    },
+    "issues": [
+     "接口被结构遮挡（连接器焊盘区超出开孔：y_max 越界 1.608mm）"
+    ],
+    "notes": []
+   }
+  ],
+  "corrections": [
+   {
+    "side": "structure",
+    "path": "interfaces[IF1].opening",
+    "set": {
+     "cx_mm": 94.951,
+     "cy_mm": -48.133,
+     "w_mm": 5.572,
+     "h_mm": 8.282
+    },
+    "reason": "按连接器焊盘包围盒 [92.665, -51.774, 97.237, -44.492]居中并每边留 0.5mm 边距重设开孔"
+   }
+  ],
+  "notes": []
+ },
+ "height": {
+  "status": "PASS",
+  "cavity": {
+   "height_mm": 5.53,
+   "warn_margin_mm": 0.5,
+   "zones": []
+  },
+  "items": [
+   {
+    "designator": "LED1",
+    "x_mm": 86.487,
+    "y_mm": -46.99,
+    "height_mm": 0.81,
+    "limit_mm": 5.53,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 4.72,
+    "footprint": "LED0805-R-RD_RED"
+   },
+   {
+    "designator": "LED2",
+    "x_mm": 87.122,
+    "y_mm": -54.229,
+    "height_mm": 0.81,
+    "limit_mm": 5.53,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 4.72,
+    "footprint": "LED0805-R-RD_RED"
+   },
+   {
+    "designator": "R1",
+    "x_mm": 76.581,
+    "y_mm": -46.863,
+    "height_mm": 0.61,
+    "limit_mm": 5.53,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 4.92,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R2",
+    "x_mm": 76.327,
+    "y_mm": -54.102,
+    "height_mm": 0.61,
+    "limit_mm": 5.53,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 4.92,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "USB1",
+    "x_mm": 94.996,
+    "y_mm": -48.133,
+    "height_mm": 2.76,
+    "limit_mm": 5.53,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 2.77,
+    "footprint": "MICRO-USB-SMD_MICROXNJ_1"
+   }
+  ],
+  "corrections": [],
+  "unresolved": [],
+  "notes": []
+ },
+ "corrections": [
+  {
+   "side": "pcb",
+   "path": "pcb.hole_for[H1]",
+   "set": {
+    "hole_design_mm": 3.4
+   },
+   "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+  },
+  {
+   "side": "pcb",
+   "path": "pcb.hole_for[H2]",
+   "set": {
+    "hole_design_mm": 3.4
+   },
+   "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+  },
+  {
+   "side": "pcb",
+   "path": "pcb.hole_for[H3]",
+   "set": {
+    "hole_design_mm": 3.4
+   },
+   "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+  },
+  {
+   "side": "pcb",
+   "path": "pcb.hole_for[H4]",
+   "set": {
+    "hole_design_mm": 3.4
+   },
+   "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
+  },
+  {
+   "side": "structure",
+   "path": "interfaces[IF1].opening",
+   "set": {
+    "cx_mm": 97.451,
+    "cy_mm": 49.633,
+    "w_mm": 5.572,
+    "h_mm": 8.282
+   },
+   "reason": "按连接器焊盘包围盒 [92.665, -51.774, 97.237, -44.492]居中并每边留 0.5mm 边距重设开孔"
+  }
+ ],
+ "corrections_applied_to_structure": 1
+}

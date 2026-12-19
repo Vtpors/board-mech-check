@@ -33,8 +33,9 @@
 | `src/list_projects.js` | 列出账号下云端工程 |
 | `src/specs.py` | 规格与公差表（ISO 273 / ISO 286 / 嘉立创工艺 / SMTSO / 热熔螺母），逐条注明来源 |
 | `src/checks.py` | 三类检查 + 报告 + 修正参数 |
-| `data/geom_*.json` | 三块真实板卡的提取结果（回归基准） |
-| `cases/` | 3 个案例：结构参数 `structure.json`、预期 `expected.json`、输出 `out/` |
+| `src/step_measure.py` | STEP 测量简版（解析几何：平面/圆柱/圆/点 → 包围盒、孔/柱、窗口边界，纯文本解析） |
+| `data/geom_*.json` | 三块云端板 + 本地空板的提取结果（回归基准） |
+| `cases/` | 4 个案例：结构参数 `structure.json`、预期 `expected.json`、输出 `out/`；case4 含真实外壳 STEP |
 | `cases/ASSUMPTIONS.md` | **案例假设清单**：哪些是实测、哪些是夹具/假设（必读） |
 | `tests/` | 几何单测、板卡回归、检查单元测试、三案例回归 |
 | `docs/验收表.md` | 目标 → 状态 → 验证方式 → 证据 |
@@ -63,7 +64,12 @@ python src/checks.py --board data/geom_firstboard.json \
 python tests/test_geometry.py       # 20/20
 python tests/verify_boards.py       # 39/39
 python tests/test_checks_unit.py    # 49/49
-python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比对）
+python tests/run_cases.py           # 58/58（重跑 4 个案例并与预期比对）
+```
+
+量 STEP 外壳：
+```bash
+python src/step_measure.py cases/case4_enclosure_step/enclosure.step
 ```
 
 退出码：`0` 表示全部通过（PASS/WARN），`2` 表示存在 FAIL。
@@ -135,18 +141,20 @@ python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比�
 - **限高冲突**：器件高度 > 内腔净高（分区优先）即 FAIL，余量 < `warn_margin_mm` 给 WARN，
   修正建议为「最高违规器件高度 + 0.1mm」。
 
-## 三个案例（均已跑通并比对预期）
+## 案例（已跑通并比对预期）
 
 | 案例 | 板卡 | 场景 | 预期 | 实际 |
 |---|---|---|---|---|
 | `case1_normal_firstboard` | 我的第一块电路板 | 正常（4×M3 孔对位、USB1 开孔、6mm 内腔） | 全部 PASS，0 修正 | ✅ PASS（孔 4/4、接口 1/1、限高 5/5） |
 | `case2_hole_offset_2mm` | 我的第一块电路板 | 结构孔 H2 故意偏 2mm | 安装孔 FAIL（仅 H2），修正 x→4.65 | ✅ FAIL，H2 偏差 2.000mm > 容许 0.050mm，修正 1 条 |
 | `case3_cover_height_chassis` | 底盘PCB | 接口 CN1 开孔偏 → 遮挡；内腔 10mm < 器件 12.01/10.5mm | 接口 FAIL（IF1）、限高 FAIL（6 个器件）、2 条修正 | ✅ FAIL，IF1 越界、C14/C1/C5/C9/C12/F1 超高，开孔+腔高修正 |
+| `case4_enclosure_step` | 我的第一块电路板 | **真实外壳 STEP**（Fusion 建模，独立运行）：4 柱 + 右壁 USB 窗 + 内腔 5.53 | 由工具独立判定 | ✅ 孔 4/4 FAIL（3.2 close + 普锣 ±0.2 + 位置公差 0.05 无侧隙→改 3.4）；USB 窗偏 3.717mm、遮挡 1.608mm→FAIL；限高 5/5 PASS；5 条修正 |
 
 每个案例 `cases/<case>/out/` 内有 `report.md`、`result.json`、`corrections.json`、`structure_fixed.json`。
 
-> ⚠ 案例的**结构参数是人工测试夹具（假设）**，不是真实结构件；例如 case1 的通过依赖「精锣 ±0.10 + 结构位置公差 0」
-> （按普锣 ±0.20 会变 WARN）。逐条见 `cases/ASSUMPTIONS.md`。
+> ⚠ 案例假设分两类：**case1–3 的结构参数是人工测试夹具**（例如 case1 的通过依赖「精锣 ±0.10 + 结构位置公差 0」，
+> 按普锣 ±0.20 会变 WARN）；**case4 是用户独立建模的真实外壳 STEP**（其板厚 1.6 / 位置公差 0.05 / 普锣 / 侧窗投影宽等假设另列）。
+> 逐条见 `cases/ASSUMPTIONS.md`。
 
 ## 回归基准（提取层）
 
@@ -166,7 +174,10 @@ python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比�
   本地工程打开时会刷新其索引文件（同步元数据），属客户端正常行为。
 - **高度规则安全**：改规则前记原值，`finally` 恢复；若恢复失败，提取器会在写结果后**抛错并提示原值**，
   回归测试断言三份数据的 `drc_restored=true`。没 3D 模型又没 Height 属性的器件需 LCSC 参数兜底或人工补填。
-- 连接器占位取**焊盘包围盒**（`pads_bbox_mm`），不是外壳轮廓；接口开孔只按**轴对齐矩形**判定。
+- 连接器占位取**焊盘包围盒**（`pads_bbox_mm`），不是外壳轮廓；接口开孔只按**轴对齐矩形**判定；
+  侧壁开窗在 2D 检查里取其“沿壁方向”的真实范围 + 人为设定的投影宽度（见 case4 假设）。
+- **STEP 尚未自动变结构参数**：`step_measure.py` 只负责量数（包围盒/圆/圆柱/平面），
+  `structure.json` 仍需人工判读填写（case4 即如此，来源见 `measurements.json` 与 `ASSUMPTIONS.md`）。
 - 安装孔按「结构参数声明的目标点 + 搜索半径」匹配最近的 PCB 孔；依赖结构参数坐标系与板卡一致。
 - 三类检查之外的（走线 DRC/电气规则/板厚/应力等）不在范围内。
 - Fusion 参数化回填脚本未实现（输出 `structure_fixed.json` 作为接口）；LLM 结论生成未接入（可选加分项）。
