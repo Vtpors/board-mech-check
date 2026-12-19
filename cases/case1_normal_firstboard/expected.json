@@ -1,0 +1,14 @@
+{
+  "board": "data/geom_firstboard.json",
+  "exit_code": 0,
+  "summary_status": "PASS",
+  "checks": {
+    "mounting_holes": "PASS",
+    "interfaces": "PASS",
+    "height": "PASS"
+  },
+  "mounting_fail_ids": [],
+  "interface_fail_ids": [],
+  "height_fail_designators": [],
+  "correction_paths_contains": []
+}

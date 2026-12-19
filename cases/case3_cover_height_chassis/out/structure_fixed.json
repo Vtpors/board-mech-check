@@ -1,0 +1,38 @@
+{
+ "name": "case3_cover_height_chassis",
+ "board": "底盘PCB",
+ "coordinate_note": "接口 CN1 的结构开孔故意画偏（被挡住）；J_ESC1 正常；内腔净高 10.0mm（低于 12.01/10.5mm 器件）",
+ "warn_margin_mm": 0.03,
+ "cavity": {
+  "height_mm": 12.11,
+  "warn_margin_mm": 0.5
+ },
+ "interfaces": [
+  {
+   "id": "IF1",
+   "designator": "CN1",
+   "opening": {
+    "cx_mm": 8.304,
+    "cy_mm": -111.633,
+    "w_mm": 13.15,
+    "h_mm": 12.044
+   },
+   "align_tol_mm": 0.5,
+   "clearance_warn_mm": 0.3,
+   "clearance_mm": 0.5
+  },
+  {
+   "id": "IF2",
+   "designator": "J_ESC1",
+   "opening": {
+    "cx_mm": 67.958,
+    "cy_mm": -185.252,
+    "w_mm": 3.2,
+    "h_mm": 7.2
+   },
+   "align_tol_mm": 0.5,
+   "clearance_warn_mm": 0.3,
+   "clearance_mm": 0.5
+  }
+ ]
+}

@@ -63,7 +63,14 @@ def invoke(sid, js_path, args=None, timeout_ms=420000):
         cmd += ["--args", json.dumps(args, ensure_ascii=True)]
     d = _run(cmd, timeout=max(120, timeout_ms / 1000 + 120))
     if not d.get("ok"):
-        raise RuntimeError(f"invoke 失败: {d.get('error')}")
+        err = d.get("error") or {}
+        code, msg = err.get("code"), err.get("message")
+        hint = ""
+        if code == "REQUEST_TIMEOUT":
+            hint = ("\n[提示] 调用超时：最常见原因是嘉立创EDA专业版客户端【尚未登录】，"
+                    "或登录窗口没关。请先在客户端用本人账号登录（最好勾选记住登录），"
+                    "再重新运行本命令；超时后客户端窗口可能停在异常状态，关掉窗口重开更稳妥。")
+        raise RuntimeError(f"invoke 失败: {code} {msg}{hint}")
     return d["value"]
 
 

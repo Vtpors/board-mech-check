@@ -1,0 +1,27 @@
+{
+  "board": "data/geom_firstboard.json",
+  "exit_code": 2,
+  "summary_status": "FAIL",
+  "checks": {
+    "mounting_holes": "FAIL",
+    "interfaces": "PASS",
+    "height": "PASS"
+  },
+  "mounting_fail_ids": [
+    "H2"
+  ],
+  "interface_fail_ids": [],
+  "height_fail_designators": [],
+  "correction_paths_contains": [
+    "mounting_holes[H2]"
+  ],
+  "correction_matches": [
+    {
+      "path": "mounting_holes[H2]",
+      "set": {
+        "x_mm": 4.65,
+        "y_mm": -95.35
+      }
+    }
+  ]
+}

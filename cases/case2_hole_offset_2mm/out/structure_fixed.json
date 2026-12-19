@@ -1,0 +1,79 @@
+{
+ "name": "case2_hole_offset_2mm",
+ "board": "我的第一块电路板",
+ "coordinate_note": "在 case1 基础上，把结构孔 H2 的 x 故意右移 2mm（模拟结构件孔位偏 2mm）",
+ "warn_margin_mm": 0.03,
+ "cavity": {
+  "height_mm": 6.0,
+  "warn_margin_mm": 0.5
+ },
+ "mounting_holes": [
+  {
+   "id": "H1",
+   "x_mm": 4.65,
+   "y_mm": -4.65,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  },
+  {
+   "id": "H2",
+   "x_mm": 4.65,
+   "y_mm": -95.35,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  },
+  {
+   "id": "H3",
+   "x_mm": 95.35,
+   "y_mm": -95.35,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  },
+  {
+   "id": "H4",
+   "x_mm": 95.35,
+   "y_mm": -4.65,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  }
+ ],
+ "interfaces": [
+  {
+   "id": "IF1",
+   "designator": "USB1",
+   "opening": {
+    "cx_mm": 94.95,
+    "cy_mm": -48.13,
+    "w_mm": 8.0,
+    "h_mm": 10.0
+   },
+   "align_tol_mm": 0.5,
+   "clearance_warn_mm": 0.3,
+   "clearance_mm": 0.5
+  }
+ ]
+}

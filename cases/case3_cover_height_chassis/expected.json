@@ -1,0 +1,34 @@
+{
+  "board": "data/geom_chassis.json",
+  "exit_code": 2,
+  "summary_status": "FAIL",
+  "checks": {
+    "mounting_holes": "SKIPPED",
+    "interfaces": "FAIL",
+    "height": "FAIL"
+  },
+  "mounting_fail_ids": [],
+  "interface_fail_ids": [
+    "IF1"
+  ],
+  "height_fail_designators": [
+    "C14",
+    "C1",
+    "C5",
+    "C9",
+    "C12",
+    "F1"
+  ],
+  "correction_paths_contains": [
+    "interfaces[IF1].opening",
+    "cavity.height_mm"
+  ],
+  "correction_matches": [
+    {
+      "path": "cavity.height_mm",
+      "set": {
+        "height_mm": 12.11
+      }
+    }
+  ]
+}

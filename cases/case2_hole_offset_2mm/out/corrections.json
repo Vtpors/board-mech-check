@@ -1,0 +1,11 @@
+[
+ {
+  "side": "structure",
+  "path": "mounting_holes[H2]",
+  "set": {
+   "x_mm": 4.65,
+   "y_mm": -95.35
+  },
+  "reason": "结构孔位 (6.65, -95.35) 与 PCB 孔 (4.65, -95.35) 相差 2mm，超过可容许 0.05mm"
+ }
+]

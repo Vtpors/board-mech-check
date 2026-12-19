@@ -1,0 +1,79 @@
+{
+ "name": "case1_normal_firstboard",
+ "board": "我的第一块电路板",
+ "coordinate_note": "结构件与 PCB 坐标系一致（原点=板框左上，X 向右，Y 向下为负），单位 mm；内腔高度从板面起算",
+ "warn_margin_mm": 0.03,
+ "cavity": {
+  "height_mm": 6.0,
+  "warn_margin_mm": 0.5
+ },
+ "mounting_holes": [
+  {
+   "id": "H1",
+   "x_mm": 4.65,
+   "y_mm": -4.65,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  },
+  {
+   "id": "H2",
+   "x_mm": 4.65,
+   "y_mm": -95.35,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  },
+  {
+   "id": "H3",
+   "x_mm": 95.35,
+   "y_mm": -95.35,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  },
+  {
+   "id": "H4",
+   "x_mm": 95.35,
+   "y_mm": -4.65,
+   "mate": {
+    "type": "screw_clearance",
+    "screw": "M3",
+    "fit": "close"
+   },
+   "fab": "npth_precision_rout",
+   "pos_tol_mm": 0.0,
+   "match_radius_mm": 3.0
+  }
+ ],
+ "interfaces": [
+  {
+   "id": "IF1",
+   "designator": "USB1",
+   "opening": {
+    "cx_mm": 94.95,
+    "cy_mm": -48.13,
+    "w_mm": 8.0,
+    "h_mm": 10.0
+   },
+   "align_tol_mm": 0.5,
+   "clearance_warn_mm": 0.3,
+   "clearance_mm": 0.5
+  }
+ ]
+}

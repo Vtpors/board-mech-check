@@ -1,0 +1,783 @@
+{
+ "meta": {
+  "project": "底盘PCB",
+  "structure_name": "case3_cover_height_chassis",
+  "generated_at": "2026-12-19 14:03:05",
+  "units": "mm"
+ },
+ "summary": {
+  "status": "FAIL",
+  "mounting_holes": {
+   "status": "SKIPPED",
+   "PASS": 0,
+   "WARN": 0,
+   "FAIL": 0,
+   "total": 0
+  },
+  "interfaces": {
+   "status": "FAIL",
+   "PASS": 1,
+   "WARN": 0,
+   "FAIL": 1,
+   "total": 2
+  },
+  "height": {
+   "status": "FAIL",
+   "PASS": 49,
+   "WARN": 0,
+   "FAIL": 6,
+   "total": 55
+  },
+  "corrections": 2
+ },
+ "mounting_holes": {
+  "status": "SKIPPED",
+  "items": [],
+  "corrections": [],
+  "notes": [
+   "结构参数未声明 mounting_holes，跳过安装孔对位检查"
+  ]
+ },
+ "interfaces": {
+  "status": "FAIL",
+  "items": [
+   {
+    "id": "IF1",
+    "designator": "CN1",
+    "status": "FAIL",
+    "connector_bbox_mm": [
+     2.229,
+     -117.155,
+     14.379,
+     -106.111
+    ],
+    "connector_center_mm": [
+     8.304,
+     -111.633
+    ],
+    "opening": {
+     "cx_mm": 30.0,
+     "cy_mm": -111.633,
+     "w_mm": 13.0,
+     "h_mm": 12.0
+    },
+    "metrics": {
+     "offset_mm": 21.696,
+     "align_tol_mm": 0.5,
+     "margins_mm": {
+      "x_min": -21.271,
+      "x_max": 22.121,
+      "y_min": 0.478,
+      "y_max": 0.478
+     },
+     "min_margin_mm": -21.271,
+     "clearance_warn_mm": 0.3
+    },
+    "issues": [
+     "接口被结构遮挡（连接器焊盘区超出开孔：x_min 越界 21.271mm）"
+    ],
+    "notes": []
+   },
+   {
+    "id": "IF2",
+    "designator": "J_ESC1",
+    "status": "PASS",
+    "connector_bbox_mm": [
+     67.158,
+     -188.196,
+     68.758,
+     -182.309
+    ],
+    "connector_center_mm": [
+     67.958,
+     -185.252
+    ],
+    "opening": {
+     "cx_mm": 67.958,
+     "cy_mm": -185.252,
+     "w_mm": 3.2,
+     "h_mm": 7.2
+    },
+    "metrics": {
+     "offset_mm": 0.0,
+     "align_tol_mm": 0.5,
+     "margins_mm": {
+      "x_min": 0.8,
+      "x_max": 0.8,
+      "y_min": 0.656,
+      "y_max": 0.656
+     },
+     "min_margin_mm": 0.656,
+     "clearance_warn_mm": 0.3
+    },
+    "issues": [],
+    "notes": []
+   }
+  ],
+  "corrections": [
+   {
+    "side": "structure",
+    "path": "interfaces[IF1].opening",
+    "set": {
+     "cx_mm": 8.304,
+     "cy_mm": -111.633,
+     "w_mm": 13.15,
+     "h_mm": 12.044
+    },
+    "reason": "按连接器焊盘包围盒 [2.229, -117.155, 14.379, -106.111]居中并每边留 0.5mm 边距重设开孔"
+   }
+  ],
+  "notes": []
+ },
+ "height": {
+  "status": "FAIL",
+  "cavity": {
+   "height_mm": 10.0,
+   "warn_margin_mm": 0.5,
+   "zones": []
+  },
+  "items": [
+   {
+    "designator": "C1",
+    "x_mm": 42.6137,
+    "y_mm": -135.3954,
+    "height_mm": 10.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "FAIL",
+    "margin_mm": -0.5,
+    "footprint": "CAP-SMD_BD8.0-L8.3-W8.3-LS9.2-FD-H10.5"
+   },
+   {
+    "designator": "C2",
+    "x_mm": 33.8049,
+    "y_mm": -138.0801,
+    "height_mm": 1.3,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 8.7,
+    "footprint": "C1206"
+   },
+   {
+    "designator": "C3",
+    "x_mm": 28.8412,
+    "y_mm": -142.4567,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C4",
+    "x_mm": 77.5736,
+    "y_mm": -133.241,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C5",
+    "x_mm": 56.6156,
+    "y_mm": -143.6616,
+    "height_mm": 10.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "FAIL",
+    "margin_mm": -0.5,
+    "footprint": "CAP-SMD_BD8.0-L8.3-W8.3-LS9.0-FD_H10.5"
+   },
+   {
+    "designator": "C6",
+    "x_mm": 69.3194,
+    "y_mm": -150.0596,
+    "height_mm": 1.3,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 8.7,
+    "footprint": "C0805"
+   },
+   {
+    "designator": "C7",
+    "x_mm": 77.5736,
+    "y_mm": -135.4151,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C8",
+    "x_mm": 77.5736,
+    "y_mm": -139.7634,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C9",
+    "x_mm": 42.7136,
+    "y_mm": -103.5903,
+    "height_mm": 10.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "FAIL",
+    "margin_mm": -0.5,
+    "footprint": "CAP-SMD_BD8.0-L8.3-W8.3-LS9.0-FD_H10.5"
+   },
+   {
+    "designator": "C10",
+    "x_mm": 58.7153,
+    "y_mm": -112.1947,
+    "height_mm": 1.3,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 8.7,
+    "footprint": "C0805"
+   },
+   {
+    "designator": "C11",
+    "x_mm": 46.239,
+    "y_mm": -87.2135,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C12",
+    "x_mm": 84.6906,
+    "y_mm": -132.1074,
+    "height_mm": 10.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "FAIL",
+    "margin_mm": -0.5,
+    "footprint": "CAP-SMD_BD8.0-L8.3-W8.3-LS9.2-FD-H10.5"
+   },
+   {
+    "designator": "C13",
+    "x_mm": 77.5736,
+    "y_mm": -137.5893,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C14",
+    "x_mm": 40.2975,
+    "y_mm": -159.439,
+    "height_mm": 12.01,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "FAIL",
+    "margin_mm": -2.01,
+    "footprint": "CAP-TH_BD8.0-P3.50-D0.5-FD"
+   },
+   {
+    "designator": "C15",
+    "x_mm": 36.6425,
+    "y_mm": -138.0801,
+    "height_mm": 1.3,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 8.7,
+    "footprint": "C1206"
+   },
+   {
+    "designator": "C16",
+    "x_mm": 28.829,
+    "y_mm": -139.573,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C17",
+    "x_mm": 126.4132,
+    "y_mm": -97.9047,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "C18",
+    "x_mm": 110.617,
+    "y_mm": -129.286,
+    "height_mm": 0.8,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.2,
+    "footprint": "C0603"
+   },
+   {
+    "designator": "CN1",
+    "x_mm": 8.128,
+    "y_mm": -111.633,
+    "height_mm": 5.0,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 5.0,
+    "footprint": "CONN-TH_XT30PW-M"
+   },
+   {
+    "designator": "D1",
+    "x_mm": 77.9731,
+    "y_mm": -142.5429,
+    "height_mm": 2.1,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 7.9,
+    "footprint": "SMA_L4.4-W2.8-LS5.4-RD"
+   },
+   {
+    "designator": "D2",
+    "x_mm": 77.9731,
+    "y_mm": -145.9278,
+    "height_mm": 2.1,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 7.9,
+    "footprint": "SMA_L4.4-W2.8-LS5.4-RD"
+   },
+   {
+    "designator": "F1",
+    "x_mm": 12.827,
+    "y_mm": -74.168,
+    "height_mm": 10.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "FAIL",
+    "margin_mm": -0.5,
+    "footprint": "FUSE-TH_L22.6-W9.0"
+   },
+   {
+    "designator": "J_AB",
+    "x_mm": 30.3591,
+    "y_mm": -186.8808,
+    "height_mm": 8.4,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.6,
+    "footprint": "HDR-TH_12P-P2.54-V-F-R2-C6-S2.54"
+   },
+   {
+    "designator": "J_BTS",
+    "x_mm": 71.2259,
+    "y_mm": -181.8009,
+    "height_mm": 2.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 7.5,
+    "footprint": "CONN-TH_LAIL-PZ2.54-6P-L"
+   },
+   {
+    "designator": "J_CD",
+    "x_mm": 51.5716,
+    "y_mm": -186.8808,
+    "height_mm": 8.4,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.6,
+    "footprint": "HDR-TH_12P-P2.54-V-F-R2-C6-S2.54"
+   },
+   {
+    "designator": "J_CORE_A",
+    "x_mm": 20.3781,
+    "y_mm": -161.0268,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_21P-P2.54-V-F_1"
+   },
+   {
+    "designator": "J_CORE_B",
+    "x_mm": 12.5206,
+    "y_mm": -161.0268,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_21P-P2.54-V-F_1"
+   },
+   {
+    "designator": "J_CORE_C",
+    "x_mm": 98.552,
+    "y_mm": -162.179,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_21P-P2.54-V-F_1"
+   },
+   {
+    "designator": "J_CORE_D",
+    "x_mm": 91.948,
+    "y_mm": -162.179,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_21P-P2.54-V-F_1"
+   },
+   {
+    "designator": "J_DBG",
+    "x_mm": 61.4455,
+    "y_mm": -184.3409,
+    "height_mm": 2.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 7.5,
+    "footprint": "CONN-TH_LAIL-PZ2.54-4P-L"
+   },
+   {
+    "designator": "J_ESC1",
+    "x_mm": 67.9574,
+    "y_mm": -185.6362,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_3P-P2.54-V-M-1"
+   },
+   {
+    "designator": "J_ESC2",
+    "x_mm": 74.4946,
+    "y_mm": -185.6362,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_3P-P2.54-V-M-1"
+   },
+   {
+    "designator": "J_MODE",
+    "x_mm": 81.0064,
+    "y_mm": -186.8808,
+    "height_mm": 2.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 7.5,
+    "footprint": "CONN-TH_LAIL-PZ2.54-2P-L"
+   },
+   {
+    "designator": "J_PC",
+    "x_mm": 84.3003,
+    "y_mm": -184.3409,
+    "height_mm": 2.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 7.5,
+    "footprint": "CONN-TH_LAIL-PZ2.54-4P-L"
+   },
+   {
+    "designator": "J_RELAY",
+    "x_mm": 64.7142,
+    "y_mm": -185.6362,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_3P-P2.54-V-M-1"
+   },
+   {
+    "designator": "J_RX",
+    "x_mm": 17.0251,
+    "y_mm": -184.3407,
+    "height_mm": 2.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 7.5,
+    "footprint": "CONN-TH_LAIL-PZ2.54-4P-L"
+   },
+   {
+    "designator": "J_SERVO",
+    "x_mm": 77.7378,
+    "y_mm": -185.6362,
+    "height_mm": 8.5,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 1.5,
+    "footprint": "HDR-TH_3P-P2.54-V-M-1"
+   },
+   {
+    "designator": "J_ZDT",
+    "x_mm": 106.172,
+    "y_mm": -177.419,
+    "height_mm": 7.0,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 3.0,
+    "footprint": "CONN-TH_8P-P2.50_BX-XH2.54-8PZZ"
+   },
+   {
+    "designator": "KEY1",
+    "x_mm": 120.142,
+    "y_mm": -131.699,
+    "height_mm": 5.0,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 5.0,
+    "footprint": "SW-SMD_4P-L6.0-W6.0-P4.50-LS9.0_H5.0"
+   },
+   {
+    "designator": "L1",
+    "x_mm": 78.5491,
+    "y_mm": -154.2473,
+    "height_mm": 8.0,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 2.0,
+    "footprint": "IND-SMD_L12.5-W12.5-SRR1280-150M"
+   },
+   {
+    "designator": "L2",
+    "x_mm": 49.9532,
+    "y_mm": -118.6279,
+    "height_mm": 8.0,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 2.0,
+    "footprint": "IND-SMD_L12.5-W12.5-SRR1280-150M"
+   },
+   {
+    "designator": "LED5",
+    "x_mm": 57.5755,
+    "y_mm": -99.5653,
+    "height_mm": 0.81,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.19,
+    "footprint": "LED0805-R-RD_RED"
+   },
+   {
+    "designator": "LED6",
+    "x_mm": 57.5755,
+    "y_mm": -96.7539,
+    "height_mm": 0.81,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.19,
+    "footprint": "LED0805-R-RD_RED"
+   },
+   {
+    "designator": "LEDU",
+    "x_mm": 57.5755,
+    "y_mm": -93.9425,
+    "height_mm": 0.81,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.19,
+    "footprint": "LED0805-R-RD_RED"
+   },
+   {
+    "designator": "R1",
+    "x_mm": 127.9635,
+    "y_mm": -92.4078,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R2",
+    "x_mm": 127.9635,
+    "y_mm": -94.8944,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R3",
+    "x_mm": 67.9809,
+    "y_mm": -129.9397,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R4",
+    "x_mm": 67.9809,
+    "y_mm": -132.4262,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R5",
+    "x_mm": 50.0934,
+    "y_mm": -88.2137,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R6",
+    "x_mm": 41.2389,
+    "y_mm": -118.0228,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R7",
+    "x_mm": 50.165,
+    "y_mm": -83.058,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R8",
+    "x_mm": 50.0934,
+    "y_mm": -85.7271,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "R9",
+    "x_mm": 50.0934,
+    "y_mm": -80.754,
+    "height_mm": 0.61,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 9.39,
+    "footprint": "R0805"
+   },
+   {
+    "designator": "U1",
+    "x_mm": 70.9329,
+    "y_mm": -138.2836,
+    "height_mm": 1.719,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 8.281,
+    "footprint": "SOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP"
+   },
+   {
+    "designator": "U2",
+    "x_mm": 64.8337,
+    "y_mm": -140.3129,
+    "height_mm": 1.719,
+    "limit_mm": 10.0,
+    "scope": "global",
+    "status": "PASS",
+    "margin_mm": 8.281,
+    "footprint": "SOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP"
+   }
+  ],
+  "corrections": [
+   {
+    "side": "structure",
+    "path": "cavity.height_mm",
+    "set": {
+     "height_mm": 12.11
+    },
+    "reason": "global 内最高器件 C14, C1, C5, C9 高度 12.01mm 超过限高 10mm，建议提高至 ≥12.11mm（含 0.1mm 余量）"
+   }
+  ],
+  "unresolved": [],
+  "notes": [
+   "FAIL 6 个器件超高，WARN 0 个余量不足"
+  ]
+ },
+ "corrections": [
+  {
+   "side": "structure",
+   "path": "interfaces[IF1].opening",
+   "set": {
+    "cx_mm": 8.304,
+    "cy_mm": -111.633,
+    "w_mm": 13.15,
+    "h_mm": 12.044
+   },
+   "reason": "按连接器焊盘包围盒 [2.229, -117.155, 14.379, -106.111]居中并每边留 0.5mm 边距重设开孔"
+  },
+  {
+   "side": "structure",
+   "path": "cavity.height_mm",
+   "set": {
+    "height_mm": 12.11
+   },
+   "reason": "global 内最高器件 C14, C1, C5, C9 高度 12.01mm 超过限高 10mm，建议提高至 ≥12.11mm（含 0.1mm 余量）"
+  }
+ ],
+ "corrections_applied_to_structure": 2
+}

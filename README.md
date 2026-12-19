@@ -3,50 +3,143 @@
 > 参赛作品：**板卡与结构协同检查助手** · 赛道：工具生态赛道
 > #嘉立创EDA AI生态热身赛
 
-板卡 ↔ 结构协同检查助手 — **几何提取层**（第一步）。
+把嘉立创EDA 板卡几何与结构件参数放到**同一坐标系**，自动检查三类问题：
+**① 安装孔对位　② 接口遮挡　③ 限高冲突**，并输出检查报告与可回填的修正参数。
 
-## 这是什么
+## 功能
 
-用嘉立创EDA专业版自带 CLI（`lceda-pro`）从云端工程提取板卡几何，供后续「三类检查」使用：
-
-- 板框（BoardOutline 层折线 → 矩形 / 圆角矩形 / 圆 / 多边形）
-- 孔（焊盘钻孔 + 12 层 Fill 里的圆孔 —— 比如 M3 挖槽）
-- 器件（位号 / 封装 / 坐标 / 旋转 / 图层）
-- **器件高度**（用官方「高度规则 + DRC」当测量仪；LCSC 属性兜底）
+1. **几何提取层**（需嘉立创EDA专业版 + 登录）：用 `lceda-pro` 内置 CLI 从云端工程提取
+   - 板框（BoardOutline 层折线 → 矩形/圆角矩形/圆/多边形）
+   - **统一孔表**：焊盘钻孔（`ROUND` 圆孔 / `SLOT` 槽孔 / `RECT` 方孔 / `ROUND_RECT` 圆角方孔）
+     ＋ MULTI 多层（第 12 层）Fill 圆（非金属化挖槽，如 M3 安装孔），带金属化/位号/角度/网络
+   - 器件（位号/封装/坐标/旋转/图层）、**焊盘包围盒**（接口遮挡检查用）
+   - **器件高度**：把官方「高度规则」DRC 临时调成 0.01mm → 违规文本给出每颗器件真实高度 → 立即恢复规则；
+     未报的用 LCSC 属性（`Height - Seated (Max)` / `Insulation Height`）兜底
+2. **三类检查**（纯 Python，不需要 EDA 也能跑）：
+   - 安装孔对位：按 ISO 273 档位 + 嘉立创工艺公差 + 结构位置公差算「容许中心偏移」；
+     支持圆孔/槽孔、螺钉穿孔/贴片螺母/热熔螺母/自定义配合
+   - 接口遮挡：连接器焊盘包围盒 vs 结构开孔（覆盖/越界量/余量）
+   - 限高冲突：器件高度 vs 内腔净高（可分区限高）
+3. **输出**：`report.md`（中文报告）、`result.json`、`corrections.json`（逐条修正）、
+   `structure_fixed.json`（结构侧修正已应用，可直接给 Fusion 参数化结构件回填）
 
 ## 文件
 
 | 路径 | 说明 |
 |---|---|
 | `src/geometry.py` | 几何内核：Polygon / Circle / Ellipse / RoundedRect + EasyEDA 源数组解析 |
-| `src/easyeda_geom.py` | 驱动器：开 CLI 会话 → 采集 → 后处理 → 输出 JSON |
-| `src/collect_geom.js` | 被驱动程序通过 `invoke` 调用的采集脚本 |
+| `src/easyeda_geom.py` | 驱动器：开 CLI 会话 → 采集 → 归一化为 mm → 输出 JSON |
+| `src/collect_geom.js` | 注入 EDA 进程执行的采集脚本（器件/焊盘/孔/Fill/板框/高度） |
 | `src/list_projects.js` | 列出账号下云端工程 |
+| `src/specs.py` | 规格与公差表（ISO 273 / ISO 286 / 嘉立创工艺 / SMTSO / 热熔螺母），逐条注明来源 |
+| `src/checks.py` | 三类检查 + 报告 + 修正参数 |
 | `data/geom_*.json` | 三块真实板卡的提取结果（回归基准） |
-| `tests/test_geometry.py` | 几何内核单元测试（纯 Python） |
-| `tests/verify_boards.py` | 三块板离线回归 |
+| `cases/` | 3 个案例：结构参数 `structure.json`、预期 `expected.json`、输出 `out/` |
+| `tests/` | 几何单测、三块板回归、检查单元测试、三案例回归 |
+| `docs/验收表.md` | 目标 → 状态 → 验证方式 → 证据 |
 
-## 用法
+## 快速开始
+
+环境：Windows、Python 3.10+、嘉立创EDA专业版 4.1.128（**先登录客户端**）、已安装 `easyeda-cli` skill。
+`LCEDA_PRO_EXE` 可覆盖 `lceda-pro.exe` 路径。
 
 ```bash
-# 列出云端工程
+# 0) 列出账号下云端工程（顺带确认登录/CLI 正常；未登录时记得先在客户端登录）
 python src/easyeda_geom.py --list
 
-# 提取某块板（UUID 或名称）
-python src/easyeda_geom.py --uuid 13fe61c71d8f4f12a8abf819ee10a25c --out data/geom_555.json
+# 1) 提取板卡几何（--name 也可按名称模糊匹配）
 python src/easyeda_geom.py --name 底盘PCB --out data/geom_chassis.json
 
-# 测试
-python tests/test_geometry.py
-python tests/verify_boards.py
+# 2) 跑检查：板卡几何 + 结构参数 → 报告 + 修正参数
+python src/checks.py --board data/geom_firstboard.json \
+                     --structure cases/case1_normal_firstboard/structure.json \
+                     --out-dir cases/case1_normal_firstboard/out
+
+# 3) 全部测试（不依赖 EDA）
+python tests/test_geometry.py       # 20/20
+python tests/verify_boards.py       # 32/32
+python tests/test_checks_unit.py    # 38/38
+python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比对）
 ```
 
-环境：Windows、嘉立创EDA专业版 4.1.128、已登录（云端工程）。`LCEDA_PRO_EXE` 可覆盖可执行文件路径。
+退出码：`0` 表示全部通过（PASS/WARN），`2` 表示存在 FAIL。
 
-## 回归基准（当前）
+## 结构参数 `structure.json`
 
-| 板子 | 器件 | 高度覆盖 | 板框 (mm) | 孔 |
+结构侧只需给**三类信息**（坐标与 PCB 同一坐标系，单位 mm；原点=板框左上，X 向右，Y 向下为负）：
+
+```json
+{
+  "name": "case1_normal_firstboard",
+  "coordinate_note": "结构件与 PCB 坐标系一致，单位 mm；内腔高度从板面起算",
+  "warn_margin_mm": 0.03,
+  "cavity": { "height_mm": 6.0, "warn_margin_mm": 0.5,
+              "zones": [ { "id": "Z1", "rect_mm": [xmin, ymin, xmax, ymax], "max_height_mm": 4.0 } ] },
+  "mounting_holes": [
+    { "id": "H1", "x_mm": 4.65, "y_mm": -4.65,
+      "mate": { "type": "screw_clearance", "screw": "M3", "fit": "close" },
+      "fab": "npth_precision_rout", "pos_tol_mm": 0.0, "match_radius_mm": 5.0 }
+  ],
+  "interfaces": [
+    { "id": "IF1", "designator": "USB1",
+      "opening": { "cx_mm": 94.95, "cy_mm": -48.13, "w_mm": 8.0, "h_mm": 10.0 },
+      "align_tol_mm": 0.5, "clearance_warn_mm": 0.3, "clearance_mm": 0.5 }
+  ]
+}
+```
+
+- `mate.type`：`screw_clearance`（螺钉穿板，`screw`=M2/M2.5/M3/M4/M5/M6，`fit`=close/normal/loose）、
+  `smt_nut`（板载贴片螺母，`part`="SMTSO-M3"）、`heatset_insert`（塑料柱热熔螺母，PCB 侧按螺钉过孔）、
+  `custom`（`hole_min_mm` / `hole_max_mm` / `center_float_mm`）
+- `fab`：`npth_rout` 无铜普锣 ±0.20 / `npth_precision_rout` 无铜精锣 ±0.10 / `pth_drill` 有铜钻孔 +0.13/−0.08
+  （省略时按孔的金属化自动选：无铜→普锣，有铜→钻孔）
+- `cavity.zones` 可省略；`interfaces`、`mounting_holes` 省略即跳过对应检查
+
+## 三类检查判定口径（摘要）
+
+- **安装孔对位**：设计孔径/槽宽落在 ISO 273 档位区间（close=H12、normal=H13、loose=H14，带上偏差）；
+  再按加工工艺**最坏下偏**算侧隙：
+  `可容许中心偏移 = (最坏孔径 − 螺钉大径) / 2 − 结构位置公差`；
+  槽孔短轴同上式，长轴为 `(最坏槽长 − 螺钉大径) / 2 − 位置公差`。
+  余量 < `warn_margin_mm` 给 WARN；偏移超限或最坏情况无侧隙给 FAIL；结果附修正（结构孔位移回 PCB 实测孔位；
+  孔径过小给 PCB 侧建议孔径）。
+- **接口遮挡**：结构开孔矩形须完整覆盖连接器焊盘包围盒（`pads_bbox_mm`），越界即 FAIL 并给出
+  居中+留边的开孔修正；中心偏差超 `align_tol_mm` 或余量 < `clearance_warn_mm` 给 WARN。
+- **限高冲突**：器件高度 > 内腔净高（分区优先）即 FAIL，余量 < `warn_margin_mm` 给 WARN，
+  修正建议为「最高违规器件高度 + 0.1mm」。
+
+## 三个案例（均已跑通并比对预期）
+
+| 案例 | 板卡 | 场景 | 预期 | 实际 |
 |---|---|---|---|---|
-| 555呼吸灯板 | 22 | 22/22 | 43.18 × 38.10 | — |
-| 我的第一块电路板 | 5 | 5/5 | 100 × 100 | 4 × Ø3.2（(4.65,-4.65) 等四角） |
-| 底盘PCB | 55 | 55/55 | 185 × 190（+65×65 挖空） | —（接口 17 个） |
+| `case1_normal_firstboard` | 我的第一块电路板 | 正常（4×M3 孔对位、USB1 开孔、6mm 内腔） | 全部 PASS，0 修正 | ✅ PASS（孔 4/4、接口 1/1、限高 5/5） |
+| `case2_hole_offset_2mm` | 我的第一块电路板 | 结构孔 H2 故意偏 2mm | 安装孔 FAIL（仅 H2），修正 x→4.65 | ✅ FAIL，H2 偏差 2.000mm > 容许 0.050mm，修正 1 条 |
+| `case3_cover_height_chassis` | 底盘PCB | 接口 CN1 开孔偏 → 遮挡；内腔 10mm < 器件 12.01/10.5mm | 接口 FAIL（IF1）、限高 FAIL（6 个器件）、2 条修正 | ✅ FAIL，IF1 越界、C14/C1/C5/C9/C12/F1 超高，开孔+腔高修正 |
+
+每个案例 `cases/<case>/out/` 内有 `report.md`、`result.json`、`corrections.json`、`structure_fixed.json`。
+
+## 回归基准（提取层）
+
+| 板子 | 器件 | 高度覆盖 | 板框 (mm) | 统一孔表 |
+|---|---|---|---|---|
+| 555呼吸灯板 | 22 | 22/22 | 43.18 × 38.10 | 6（J1 4 槽孔 + J2 2 圆孔，均金属化） |
+| 我的第一块电路板 | 5 | 5/5 | 100 × 100 | 8（4×M3 Ø3.2 Fill 非金属化 + USB1 2 圆孔/2 槽孔） |
+| 底盘PCB | 55 | 55/55（DRC 48 + LCSC 兜底 7） | 185 × 190（+65×65 内挖空） | 156（154 圆 + F1 2 槽孔） |
+
+## 已知限制（如实）
+
+- **必须先登录嘉立创EDA客户端**（CLI 没有登录命令）。未登录时数据接口可能超时；超时报错会提示原因。
+- 几何提取目前只对**云端工程**（UUID）实测过；本地 `.eprj3` 文件夹工程未实测（CLI 支持 `--path`，待验证）。
+- 器件高度依赖 EDA「高度规则」DRC 的临时改规则再恢复（已验证恢复）；没 3D 模型又没 Height 属性的器件
+  需 LCSC 参数兜底或人工补填。
+- 连接器占位取**焊盘包围盒**（`pads_bbox_mm`），不是外壳轮廓；接口开孔只按**轴对齐矩形**判定。
+- 安装孔按「结构参数声明的目标点 + 搜索半径」匹配最近的 PCB 孔；依赖结构参数坐标系与板卡一致。
+- 三类检查之外的（走线 DRC/电气规则/板厚/应力等）不在范围内。
+- Fusion 参数化回填脚本未实现（输出 `structure_fixed.json` 作为接口）；LLM 结论生成未接入（可选加分项）。
+
+## 资料依据
+
+- ISO 273 间隙孔三档 + H12/H13/H14；ISO 286 IT 公差（转换为上偏差）
+- 嘉立创《制造工艺要求》：钻孔 +0.13/−0.08、无铜槽孔/锣孔 ±0.20（精锣 ±0.10）
+- PEM SMTSO-M3 贴片螺母规格书（板孔 4.22 +0.08，最小焊盘 6.2mm）
+- 热熔螺母 M3 厂商表（CNC Kitchen / ruthex / PEM IUTB：柱孔 Ø4.0~4.4、最小壁厚 1.3~1.6mm）
