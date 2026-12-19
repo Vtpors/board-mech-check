@@ -6,6 +6,7 @@
     python easyeda_geom.py --list                       # 列出账号下云端工程
     python easyeda_geom.py --uuid <工程UUID> --out data/geom_xxx.json
     python easyeda_geom.py --name 底盘PCB --out data/geom_chassis.json
+    python easyeda_geom.py --path "D:/.../xxx.eprj3" --out data/geom_local.json  # 本地 .eprj3 文件夹工程
 
 输出 JSON 里长度统一换算为 mm（EDA 原始坐标为 mil）。
 """
@@ -43,8 +44,12 @@ def _run(args, timeout=900):
     return json.loads(out[i:])
 
 
-def open_session():
-    d = _run(["open"], timeout=60)
+def open_session(project_path: str | None = None):
+    """不开工程就开一个空白窗口；带 project_path 时打开本地 .eprj3/.eprj 文件夹工程。"""
+    cmd = ["open"]
+    if project_path:
+        cmd += ["--path", project_path]
+    d = _run(cmd, timeout=90)
     if not d.get("ok"):
         raise RuntimeError(f"open 失败: {d}")
     return d["value"]["sessionId"]
@@ -187,10 +192,19 @@ def _norm_hole_from_pad(hole, p: dict, cx_mm: float, cy_mm: float, angle: float,
 
 # ------------------------------------------------------------------ 主流程
 
-def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True) -> dict:
-    sid = open_session()
+def extract(project_uuid: str | None = None, out_path: str | None = None,
+            verbose: bool = True, project_path: str | None = None) -> dict:
+    """从云端工程（project_uuid）或本地工程文件（project_path，如 .eprj3）提取几何。"""
+    if not project_uuid and not project_path:
+        raise ValueError("需要 project_uuid 或 project_path 之一")
+
+    sid = open_session(project_path)
     try:
-        raw = invoke(sid, HERE / "collect_geom.js", {"projectUuid": project_uuid})
+        if project_path:
+            args = {"useCurrent": True, "path": project_path}
+        else:
+            args = {"projectUuid": project_uuid}
+        raw = invoke(sid, HERE / "collect_geom.js", args)
     finally:
         close_session(sid)
 
@@ -362,9 +376,20 @@ def extract(project_uuid: str, out_path: str | None = None, verbose: bool = True
         "drc_restored": (raw.get("heights") or {}).get("restore"),
     }
 
+    # 安全校验：改过「高度规则」就必须确认恢复成功，否则必须大声报错
+    h_raw = raw.get("heights") or {}
+    restore_failed = bool(h_raw.get("ruleFound")) and not h_raw.get("restore")
+    if restore_failed:
+        msg = ("[危险] 高度规则未能确认恢复！请在嘉立创EDA里检查「设计规则-高度规则」的 maxHeight "
+               f"是否已改回原值（修改前的值 = {h_raw.get('oldMax')!r}）。本次结果可能可用但请先恢复规则。")
+        result["errors"].append(msg)
+
     if out_path:
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         Path(out_path).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    if restore_failed:
+        print(msg, file=sys.stderr)
+        raise RuntimeError(msg)
     if verbose:
         print(f"[ok] {result.get('project', {}).get('name')}: "
               f"components={len(comps_out)} holes={len(holes)} "
@@ -384,6 +409,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="从嘉立创EDA专业版工程提取板卡几何")
     ap.add_argument("--uuid", help="云端工程 UUID")
     ap.add_argument("--name", help="云端工程名称（模糊匹配）")
+    ap.add_argument("--path", help="本地工程文件路径（.eprj3/.eprj/.eprj2 文件夹化工程）")
     ap.add_argument("--list", action="store_true", help="列出账号下工程")
     ap.add_argument("--out", help="输出 JSON 路径")
     a = ap.parse_args(argv)
@@ -391,6 +417,10 @@ def main(argv=None):
     if a.list:
         for it in list_projects():
             print(f"{it.get('uuid')}  {it.get('name')}")
+        return
+
+    if a.path:
+        extract(out_path=a.out, project_path=a.path)
         return
 
     uuid = a.uuid

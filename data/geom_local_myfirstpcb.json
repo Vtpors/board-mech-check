@@ -1,0 +1,34 @@
+{
+ "project": {
+  "uuid": "24d8e7ad1185137696ff18a9896d09bc19be3b7a8b81216e2a8189cc7c460ebf",
+  "name": "我的第一块PCB",
+  "ready": true,
+  "path": "D:/EDA 嘉立创/我的第一块PCB/我的第一块PCB.eprj3"
+ },
+ "pcb": {
+  "uuid": "b26f986252414e4d",
+  "name": "PCB1",
+  "board": "Board1"
+ },
+ "units": {
+  "source": "mil",
+  "output": "mm"
+ },
+ "errors": [],
+ "outline": {
+  "sources": [],
+  "shape_count": 0
+ },
+ "pads": [],
+ "holes": [],
+ "components": [],
+ "component_count": 0,
+ "heights": {
+  "drc_rule_used": false,
+  "drc_mm": {},
+  "fallback": {},
+  "unresolved": [],
+  "coverage": "0/0",
+  "drc_restored": true
+ }
+}

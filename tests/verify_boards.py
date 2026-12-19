@@ -39,6 +39,7 @@ def main() -> int:
           [round(v, 2) for v in d["outline"]["size_mm"]] == [43.18, 38.10],
           str(d["outline"]["size_mm"]))
     check("无报错", not d["errors"], str(d["errors"]))
+    check("高度规则已恢复", d["heights"].get("drc_restored") is True, str(d["heights"].get("drc_restored")))
     r1 = next(c for c in d["components"] if c["designator"] == "R1")
     check("R1 高度≈0.6mm", r1["height_mm"] is not None and abs(r1["height_mm"] - 0.61) < 0.05, str(r1["height_mm"]))
     # 统一孔表：6 个焊盘钻孔 = J1 4 槽孔 + J2 2 圆孔，全部金属化
@@ -87,6 +88,7 @@ def main() -> int:
           str(bb))
     check("器件焊盘包围盒全覆盖", all(c.get("pads_bbox_mm") for c in d["components"]),
           str([c["designator"] for c in d["components"] if not c.get("pads_bbox_mm")]))
+    check("高度规则已恢复", d["heights"].get("drc_restored") is True, str(d["heights"].get("drc_restored")))
 
     print("== 底盘PCB ==")
     d = load("geom_chassis.json")
@@ -111,6 +113,17 @@ def main() -> int:
         str(f1_slots))
     check("器件焊盘包围盒全覆盖", all(c.get("pads_bbox_mm") for c in d["components"]),
           str([c["designator"] for c in d["components"] if not c.get("pads_bbox_mm")]))
+    check("高度规则已恢复", d["heights"].get("drc_restored") is True, str(d["heights"].get("drc_restored")))
+
+    print("== 本地 .eprj3（我的第一块PCB，空板）==")
+    d = load("geom_local_myfirstpcb.json")
+    check("工程名 我的第一块PCB", d["project"]["name"] == "我的第一块PCB", str(d["project"]))
+    check("工程路径来自 --path", str(d["project"].get("path") or "").endswith(".eprj3"), str(d["project"]))
+    check("PCB1 空板：0 器件 / 0 孔", d["component_count"] == 0 and len(d["holes"]) == 0,
+          f'{d["component_count"]}/{len(d["holes"])}')
+    check("无报错 + 高度规则已恢复",
+          not d["errors"] and d["heights"].get("drc_restored") is True,
+          f'errors={d["errors"]} restored={d["heights"].get("drc_restored")}')
 
     print()
     print(f"{n - len(failures)}/{n} 通过")

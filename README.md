@@ -35,7 +35,8 @@
 | `src/checks.py` | 三类检查 + 报告 + 修正参数 |
 | `data/geom_*.json` | 三块真实板卡的提取结果（回归基准） |
 | `cases/` | 3 个案例：结构参数 `structure.json`、预期 `expected.json`、输出 `out/` |
-| `tests/` | 几何单测、三块板回归、检查单元测试、三案例回归 |
+| `cases/ASSUMPTIONS.md` | **案例假设清单**：哪些是实测、哪些是夹具/假设（必读） |
+| `tests/` | 几何单测、板卡回归、检查单元测试、三案例回归 |
 | `docs/验收表.md` | 目标 → 状态 → 验证方式 → 证据 |
 
 ## 快速开始
@@ -50,6 +51,9 @@ python src/easyeda_geom.py --list
 # 1) 提取板卡几何（--name 也可按名称模糊匹配）
 python src/easyeda_geom.py --name 底盘PCB --out data/geom_chassis.json
 
+# 1b) 本地文件夹化工程（.eprj3）：给 .eprj3 索引文件路径，全在线模式下也可用
+python src/easyeda_geom.py --path "D:/EDA 嘉立创/我的第一块PCB/我的第一块PCB.eprj3" --out data/geom_local.json
+
 # 2) 跑检查：板卡几何 + 结构参数 → 报告 + 修正参数
 python src/checks.py --board data/geom_firstboard.json \
                      --structure cases/case1_normal_firstboard/structure.json \
@@ -57,8 +61,8 @@ python src/checks.py --board data/geom_firstboard.json \
 
 # 3) 全部测试（不依赖 EDA）
 python tests/test_geometry.py       # 20/20
-python tests/verify_boards.py       # 32/32
-python tests/test_checks_unit.py    # 38/38
+python tests/verify_boards.py       # 39/39
+python tests/test_checks_unit.py    # 49/49
 python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比对）
 ```
 
@@ -95,6 +99,29 @@ python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比�
   （省略时按孔的金属化自动选：无铜→普锣，有铜→钻孔）
 - `cavity.zones` 可省略；`interfaces`、`mounting_holes` 省略即跳过对应检查
 
+### 坐标对齐与校准（`transform`，处理真实 Fusion 坐标系不一致）
+
+上面的坐标默认与 PCB 同一坐标系；若结构件的原点/朝向不同，在 `structure.json` 顶层加 `transform`：
+
+```json
+"transform": {
+  "mirror_y": false,          // 可选：结构坐标 y 轴与 PCB 相反时置 true
+  "rotate_deg": 0,            // 可选：0 / 90 / 180 / 270（逆时针，仅这四个角度）
+  "translate_mm": [dx, dy],   // 可选：整体平移（结构→PCB）
+  "calibration": {            // 可选（推荐）：用一对已知点自动反推平移（会覆盖 translate_mm）
+    "hole_id": "H1", "pcb_x_mm": 4.65, "pcb_y_mm": -4.65
+  }
+}
+```
+
+- 变换公式：`(x,y)` → `[mirror_y 取反 y]` → 逆时针旋转 `rotate_deg` → `+ translate_mm` → PCB 坐标。
+  所有结构孔位、接口开孔（旋转 90/270 时 w/h 互换）、分区矩形都按它换到 PCB 坐标系再检查。
+- **校准用法**：先确定结构件的坐标系朝向（是否 y 反向、旋转多少度），再挑一个"这个结构孔在板上对应哪个孔"
+  （如 H1 → PCB 孔 (4.65, -4.65)），填进 `calibration`；工具自动算出平移量，报告里会写明。
+- 报告与结果里的坐标是 PCB 坐标系；**`corrections.json` / `structure_fixed.json` 里的修改值会反变换回你自己
+  的结构参数坐标系**（可直接回填 Fusion 参数）。
+- 案例（case1–3）均未用 transform（假定同坐标系）。
+
 ## 三类检查判定口径（摘要）
 
 - **安装孔对位**：设计孔径/槽宽落在 ISO 273 档位区间（close=H12、normal=H13、loose=H14，带上偏差）；
@@ -118,6 +145,9 @@ python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比�
 
 每个案例 `cases/<case>/out/` 内有 `report.md`、`result.json`、`corrections.json`、`structure_fixed.json`。
 
+> ⚠ 案例的**结构参数是人工测试夹具（假设）**，不是真实结构件；例如 case1 的通过依赖「精锣 ±0.10 + 结构位置公差 0」
+> （按普锣 ±0.20 会变 WARN）。逐条见 `cases/ASSUMPTIONS.md`。
+
 ## 回归基准（提取层）
 
 | 板子 | 器件 | 高度覆盖 | 板框 (mm) | 统一孔表 |
@@ -125,13 +155,17 @@ python tests/run_cases.py           # 41/41（重跑 3 个案例并与预期比�
 | 555呼吸灯板 | 22 | 22/22 | 43.18 × 38.10 | 6（J1 4 槽孔 + J2 2 圆孔，均金属化） |
 | 我的第一块电路板 | 5 | 5/5 | 100 × 100 | 8（4×M3 Ø3.2 Fill 非金属化 + USB1 2 圆孔/2 槽孔） |
 | 底盘PCB | 55 | 55/55（DRC 48 + LCSC 兜底 7） | 185 × 190（+65×65 内挖空） | 156（154 圆 + F1 2 槽孔） |
+| 本地 `.eprj3`：我的第一块PCB | 0（空 PCB） | 0/0 | 无 | 0（验证 `--path` 能开本地工程） |
+
+> 三块云端板 `drc_restored` 均为 `true`（高度规则已恢复）。
 
 ## 已知限制（如实）
 
 - **必须先登录嘉立创EDA客户端**（CLI 没有登录命令）。未登录时数据接口可能超时；超时报错会提示原因。
-- 几何提取目前只对**云端工程**（UUID）实测过；本地 `.eprj3` 文件夹工程未实测（CLI 支持 `--path`，待验证）。
-- 器件高度依赖 EDA「高度规则」DRC 的临时改规则再恢复（已验证恢复）；没 3D 模型又没 Height 属性的器件
-  需 LCSC 参数兜底或人工补填。
+- 本地 `.eprj3` 已支持 `--path`，但只在**空 PCB** 的本地工程（我的第一块PCB）跑通；有内容的本地板未测。
+  本地工程打开时会刷新其索引文件（同步元数据），属客户端正常行为。
+- **高度规则安全**：改规则前记原值，`finally` 恢复；若恢复失败，提取器会在写结果后**抛错并提示原值**，
+  回归测试断言三份数据的 `drc_restored=true`。没 3D 模型又没 Height 属性的器件需 LCSC 参数兜底或人工补填。
 - 连接器占位取**焊盘包围盒**（`pads_bbox_mm`），不是外壳轮廓；接口开孔只按**轴对齐矩形**判定。
 - 安装孔按「结构参数声明的目标点 + 搜索半径」匹配最近的 PCB 孔；依赖结构参数坐标系与板卡一致。
 - 三类检查之外的（走线 DRC/电气规则/板厚/应力等）不在范围内。

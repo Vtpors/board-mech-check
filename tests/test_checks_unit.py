@@ -203,6 +203,58 @@ ok(fixed["interfaces"][0]["opening"]["cx_mm"] == 8.304 and fixed["interfaces"][0
 ok(fixed["cavity"]["height_mm"] == 12.11 and fixed["cavity"]["zones"][0]["max_height_mm"] == 3.1, "腔高与分区更新")
 ok(st["cavity"]["height_mm"] == 10.0, "原结构参数未被修改（深拷贝）")
 
+print("== 坐标系变换 / 校准 ==")
+st0 = {"mounting_holes": [{"id": "H1", "x_mm": 1.0, "y_mm": -2.0}],
+       "interfaces": [{"id": "IF1", "opening": {"cx_mm": 3.0, "cy_mm": -4.0, "w_mm": 5.0, "h_mm": 6.0}}],
+       "cavity": {"zones": [{"id": "Z1", "rect_mm": [0, -10, 10, 0]}]}}
+rs, meta = checks.resolve_structure(st0)
+ok(meta["applied"] is False and rs is st0, "无 transform: applied=False、原样返回", meta)
+
+st2 = {"transform": {"rotate_deg": 90, "translate_mm": [100, 200]}, **st0}
+rs, meta = checks.resolve_structure(st2)
+h = rs["mounting_holes"][0]
+ok((h["x_mm"], h["y_mm"]) == (102.0, 201.0), "旋转90+平移：(1,-2)->(102,201)", h)
+op = rs["interfaces"][0]["opening"]
+ok((op["cx_mm"], op["cy_mm"], op["w_mm"], op["h_mm"]) == (104.0, 203.0, 6.0, 5.0),
+   "开孔旋转90后 w/h 互换", op)
+z = rs["cavity"]["zones"][0]["rect_mm"]
+ok(z == [100.0, 200.0, 110.0, 210.0], "分区矩形旋转后 bbox [100,200,110,210]", z)
+
+st3 = {"transform": {"mirror_y": True, "translate_mm": [0, -10]},
+       "mounting_holes": [{"id": "H1", "x_mm": 2.0, "y_mm": 3.0}]}
+rs, meta = checks.resolve_structure(st3)
+ok((rs["mounting_holes"][0]["x_mm"], rs["mounting_holes"][0]["y_mm"]) == (2.0, -13.0),
+   "mirror_y + 平移：(2,3)->(2,-13)", rs["mounting_holes"][0])
+
+st4 = {"transform": {"calibration": {"hole_id": "H1", "pcb_x_mm": 4.65, "pcb_y_mm": -4.65}},
+       "mounting_holes": [{"id": "H1", "x_mm": 10.0, "y_mm": 20.0}]}
+rs, meta = checks.resolve_structure(st4)
+ok(rs["mounting_holes"][0]["x_mm"] == 4.65 and rs["mounting_holes"][0]["y_mm"] == -4.65,
+   "校准孔把 H1 对齐到 PCB 点", rs["mounting_holes"][0])
+ok(meta["translate_mm"] == [-5.35, -24.65], "校准反推平移 = (-5.35, -24.65)", meta)
+
+board = {"holes": [hole_round(4.65, -4.65, 3.4)], "components": []}
+st5 = {"mounting_holes": [{"id": "H1", "x_mm": 10.0, "y_mm": 20.0,
+                           "mate": {"type": "screw_clearance", "screw": "M3", "fit": "normal"},
+                           "fab": "npth_rout", "pos_tol_mm": 0.0}],
+       "transform": {"calibration": {"hole_id": "H1", "pcb_x_mm": 4.65, "pcb_y_mm": -4.65}}}
+r = checks.run_checks(board, st5)
+ok(r["summary"]["mounting_holes"]["status"] == "PASS" and r["meta"]["transform"]["applied"],
+   "校准坐标系后检查 PASS，meta 记录 transform", r["summary"])
+
+board = {"holes": [hole_round(4.77, -4.65, 3.4)], "components": []}
+st6 = {"mounting_holes": [{"id": "H1", "x_mm": 5.0, "y_mm": 0.0,
+                           "mate": {"type": "screw_clearance", "screw": "M3", "fit": "normal"},
+                           "fab": "npth_rout", "pos_tol_mm": 0.0}],
+       "transform": {"translate_mm": [-0.35, -4.65]}}
+r = checks.run_checks(board, st6)
+ok(r["summary"]["mounting_holes"]["status"] == "FAIL", "平移坐标下 PCB 孔偏 0.12 -> FAIL", r["summary"])
+cset = next(c["set"] for c in r["corrections"] if c.get("path") == "mounting_holes[H1]")
+ok(cset == {"x_mm": 5.12, "y_mm": 0.0}, "修正值已反变换回结构坐标 (5.12, 0)", cset)
+fixed, n = checks.apply_corrections(st6, r["corrections"])
+ok(n == 1 and fixed["mounting_holes"][0]["x_mm"] == 5.12 and "transform" in fixed,
+   "structure_fixed 用结构坐标应用修正且保留 transform", fixed["mounting_holes"][0])
+
 print()
 print(f"{passed}/{passed + len(failed)} 通过")
 if failed:

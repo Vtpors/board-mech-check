@@ -2,8 +2,11 @@
  "meta": {
   "project": "我的第一块电路板",
   "structure_name": "case1_normal_firstboard",
-  "generated_at": "2026-12-19 14:03:04",
-  "units": "mm"
+  "generated_at": "2026-12-19 14:21:55",
+  "units": "mm",
+  "transform": {
+   "applied": false
+  }
  },
  "summary": {
   "status": "PASS",

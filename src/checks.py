@@ -454,13 +454,144 @@ def check_heights(board, structure):
     }
 
 
+# ============================================================ 坐标系对齐 / 校准
+
+def _tf_angle(tf):
+    r = float(tf.get("rotate_deg", 0.0) or 0.0) % 360.0
+    if r not in (0.0, 90.0, 180.0, 270.0):
+        raise ValueError(f"transform.rotate_deg 只支持 0/90/180/270，收到 {tf.get('rotate_deg')!r}")
+    return r
+
+
+def _tf_forward(x, y, mirror_y, rot, translate):
+    """结构坐标 → PCB 坐标：先 mirror_y（y 取反），再逆时针转 rot，再平移。"""
+    if mirror_y:
+        y = -y
+    if rot == 90.0:
+        x, y = -y, x
+    elif rot == 180.0:
+        x, y = -x, -y
+    elif rot == 270.0:
+        x, y = y, -x
+    return x + translate[0], y + translate[1]
+
+
+def _tf_inverse(X, Y, mirror_y, rot, translate):
+    """PCB 坐标 → 结构坐标（_tf_forward 的逆）。"""
+    x, y = X - translate[0], Y - translate[1]
+    if rot == 90.0:
+        x, y = y, -x
+    elif rot == 180.0:
+        x, y = -x, -y
+    elif rot == 270.0:
+        x, y = -y, x
+    if mirror_y:
+        y = -y
+    return x, y
+
+
+def resolve_structure(structure):
+    """把结构参数按 `structure.transform` 变换到 PCB 坐标系。
+
+    结构参数可带顶层 `transform`：
+      {"mirror_y": false, "rotate_deg": 0, "translate_mm": [dx, dy],
+       "calibration": {"hole_id": "H1", "pcb_x_mm": 4.65, "pcb_y_mm": -4.65}}
+    - 公式：结构坐标 (x,y) → [mirror_y 取反 y] → 逆时针旋转 rotate_deg（仅 0/90/180/270）
+      → 加 translate_mm → 得到 PCB 坐标。
+    - `calibration`（可选）：用一对已知点（结构孔 hole_id 与它在 PCB 上的实际坐标）
+      自动反推 translate_mm（覆盖显式 translate_mm）；rotation/mirror_y 需你自己给对。
+    返回 (resolved_structure, meta)；无 transform 时原样返回、meta.applied=False。
+    """
+    tf = structure.get("transform")
+    if not tf:
+        return structure, {"applied": False}
+    mirror_y = bool(tf.get("mirror_y", False))
+    rot = _tf_angle(tf)
+    tr = tf.get("translate_mm") or [0.0, 0.0]
+    translate = [float(tr[0]), float(tr[1])]
+    cal_note = None
+
+    calib = tf.get("calibration")
+    if calib:
+        hid = calib.get("hole_id")
+        target = next((m for m in structure.get("mounting_holes") or [] if m.get("id") == hid), None)
+        if target is None:
+            raise ValueError(f"transform.calibration.hole_id={hid!r} 在 mounting_holes 中不存在")
+        bx, by = _tf_forward(float(target["x_mm"]), float(target["y_mm"]), mirror_y, rot, (0.0, 0.0))
+        translate = [float(calib["pcb_x_mm"]) - bx, float(calib["pcb_y_mm"]) - by]
+        cal_note = f"由校准孔 {hid} 反推平移 ({translate[0]:.3f}, {translate[1]:.3f})"
+
+    rs = copy.deepcopy(structure)
+    rs.pop("transform", None)
+
+    def T(x, y):
+        return _tf_forward(x, y, mirror_y, rot, translate)
+
+    for mh in rs.get("mounting_holes") or []:
+        x, y = T(float(mh["x_mm"]), float(mh["y_mm"]))
+        mh["x_mm"], mh["y_mm"] = round(x, 4), round(y, 4)
+
+    for it in rs.get("interfaces") or []:
+        op = it.get("opening")
+        if op and all(k in op for k in ("cx_mm", "cy_mm", "w_mm", "h_mm")):
+            cx, cy, w, h = float(op["cx_mm"]), float(op["cy_mm"]), float(op["w_mm"]), float(op["h_mm"])
+            pts = [T(cx - w / 2, cy - h / 2), T(cx + w / 2, cy - h / 2),
+                   T(cx + w / 2, cy + h / 2), T(cx - w / 2, cy + h / 2)]
+            xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+            op["cx_mm"] = round((min(xs) + max(xs)) / 2, 4)
+            op["cy_mm"] = round((min(ys) + max(ys)) / 2, 4)
+            op["w_mm"] = round(max(xs) - min(xs), 4)
+            op["h_mm"] = round(max(ys) - min(ys), 4)
+
+    for z in (rs.get("cavity") or {}).get("zones") or []:
+        r = z.get("rect_mm")
+        if r and len(r) == 4:
+            x0, y0, x1, y1 = [float(v) for v in r]
+            pts = [T(x0, y0), T(x1, y0), T(x1, y1), T(x0, y1)]
+            xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+            z["rect_mm"] = [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4)]
+
+    meta = {
+        "applied": True, "mirror_y": mirror_y, "rotate_deg": rot,
+        "translate_mm": [round(translate[0], 4), round(translate[1], 4)],
+        "calibration": cal_note,
+    }
+    return rs, meta
+
+
+def _inverse_corrections(corrections, meta):
+    """把结构侧修正（PCB 坐标系）换回用户的结构参数坐标系，便于回填。"""
+    if not meta.get("applied"):
+        return corrections
+    mirror_y, rot, tr = meta["mirror_y"], meta["rotate_deg"], meta["translate_mm"]
+    out = []
+    for c in corrections:
+        c2 = copy.deepcopy(c)
+        st = c2.get("set") or {}
+        if c2.get("side") == "structure":
+            path = c2.get("path", "")
+            if path.startswith("mounting_holes[") and "x_mm" in st and "y_mm" in st:
+                x, y = _tf_inverse(float(st["x_mm"]), float(st["y_mm"]), mirror_y, rot, tr)
+                st["x_mm"], st["y_mm"] = round(x, 3), round(y, 3)
+            elif path.startswith("interfaces[") and path.endswith("].opening") and "cx_mm" in st:
+                x, y = _tf_inverse(float(st["cx_mm"]), float(st["cy_mm"]), mirror_y, rot, tr)
+                st["cx_mm"], st["cy_mm"] = round(x, 3), round(y, 3)
+                if rot in (90.0, 270.0) and "w_mm" in st and "h_mm" in st:
+                    st["w_mm"], st["h_mm"] = st["h_mm"], st["w_mm"]
+        out.append(c2)
+    return out
+
+
 # ============================================================ 汇总 + 回填
 
 def run_checks(board, structure):
-    mh = check_mounting_holes(board, structure)
-    itf = check_interfaces(board, structure)
-    ht = check_heights(board, structure)
+    resolved, tf_meta = resolve_structure(structure)
+    mh = check_mounting_holes(board, resolved)
+    itf = check_interfaces(board, resolved)
+    ht = check_heights(board, resolved)
     corrections = (mh.get("corrections") or []) + (itf.get("corrections") or []) + (ht.get("corrections") or [])
+    if tf_meta.get("applied"):
+        corrections = _inverse_corrections(corrections, tf_meta)
     status = worst([mh["status"], itf["status"], ht["status"]])
 
     def counts(items):
@@ -482,6 +613,7 @@ def run_checks(board, structure):
             "structure_name": structure.get("name"),
             "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "units": "mm",
+            "transform": tf_meta,
         },
         "summary": summary,
         "mounting_holes": mh,
@@ -533,7 +665,14 @@ def render_report(result):
     L.append("# 板卡 ↔ 结构协同检查报告\n")
     L.append(f"- 板卡：**{result['meta'].get('project')}**")
     L.append(f"- 结构参数：**{result['meta'].get('structure_name')}**")
-    L.append(f"- 生成时间：{result['meta'].get('generated_at')}（单位 mm）\n")
+    L.append(f"- 生成时间：{result['meta'].get('generated_at')}（单位 mm）")
+    tf = result["meta"].get("transform") or {}
+    if tf.get("applied"):
+        note = f"mirror_y={tf.get('mirror_y')}，rotate={_f(tf.get('rotate_deg'))}°，translate=({_f(tf['translate_mm'][0])}, {_f(tf['translate_mm'][1])})"
+        if tf.get("calibration"):
+            note += f"；{tf['calibration']}"
+        L.append(f"- 结构坐标对齐：{note}（已换算到 PCB 坐标系后检查；修正值仍用你的结构坐标）")
+    L.append("")
     L.append(f"**总评：{ _status_cn(s['status']) }**（PASS={_status_cn('PASS')} / WARN={_status_cn('WARN')} / FAIL={_status_cn('FAIL')}）\n")
     L.append("## 1. 总览\n")
     L.append("| 检查项 | 状态 | 项数 | 通过 | 注意 | 不通过 |")

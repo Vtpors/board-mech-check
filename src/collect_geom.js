@@ -1,27 +1,45 @@
 // collect_geom.js
-// 输入：__CLI__.args = { projectUuid: "<32位>" }
+// 输入：__CLI__.args = { projectUuid: "<云端工程>" }
+//   或 { useCurrent: true, path: "<本地工程路径>" }（会话已用 open --path 打开本地工程）
 // 输出：{ project, pcb, doc, components, pads, fills, polylines, heights, errors }
 // 说明：这是被 easyeda_geom.py 通过 `lceda-pro invoke --code-file` 调用的脚本。
 //       所有读取都在一个异步函数体内，返回值走 invoke 的 value。
-const a = __CLI__.args;
+const a = __CLI__.args || {};
 const sleep = (ms) => new Promise(r => eda.sys_Timer.setTimeoutTimer("t" + Math.random(), ms, r));
 const out = { errors: [] };
 
-// ---------- 1) 打开工程（带重试：新会话要等客户端初始化） ----------
+// ---------- 1) 打开/定位工程 ----------
+// 云端：openProject(uuid) 带重试（新会话要等客户端初始化）。
+// 本地 .eprj3：由 `lceda-pro open --path ...` 已在会话里打开，这里只取当前工程。
 let opened = false;
-for (let i = 0; i < 10; i++) {
-  try {
-    await eda.dmt_Project.openProject(a.projectUuid);
-    await sleep(2000);
-    await eda.dmt_Project.waitForReady(a.projectUuid, 60000);
-    const cur = await eda.dmt_Project.getCurrentProjectInfo();
-    if (cur && cur.uuid === a.projectUuid) {
-      out.project = { uuid: cur.uuid, name: cur.friendlyName || cur.name, ready: true };
-      opened = true;
-      break;
-    }
-  } catch (e) { /* retry */ }
-  await sleep(1500);
+if (a.useCurrent) {
+  for (let i = 0; i < 10; i++) {
+    try {
+      const cur = await eda.dmt_Project.getCurrentProjectInfo();
+      if (cur) {
+        try { await eda.dmt_Project.waitForReady(cur.uuid, 60000); } catch (e) {}
+        out.project = { uuid: cur.uuid, name: cur.friendlyName || cur.name, ready: true, path: a.path || null };
+        opened = true;
+        break;
+      }
+    } catch (e) { /* retry */ }
+    await sleep(1500);
+  }
+} else {
+  for (let i = 0; i < 10; i++) {
+    try {
+      await eda.dmt_Project.openProject(a.projectUuid);
+      await sleep(2000);
+      await eda.dmt_Project.waitForReady(a.projectUuid, 60000);
+      const cur = await eda.dmt_Project.getCurrentProjectInfo();
+      if (cur && cur.uuid === a.projectUuid) {
+        out.project = { uuid: cur.uuid, name: cur.friendlyName || cur.name, ready: true };
+        opened = true;
+        break;
+      }
+    } catch (e) { /* retry */ }
+    await sleep(1500);
+  }
 }
 if (!opened) {
   out.errors.push("openProject failed after retries");
@@ -159,6 +177,9 @@ try {
     } finally {
       form.maxHeight = old;
       out.heights.restore = await eda.pcb_Drc.overwriteCurrentRuleConfiguration(cfg);
+      if (!out.heights.restore) {
+        out.errors.push("height rule restore FAILED (原 maxHeight=" + old + ")：请在EDA里检查高度规则");
+      }
     }
   } else {
     out.errors.push("height rule not found in current rule configuration");
