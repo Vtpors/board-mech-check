@@ -568,10 +568,36 @@ def resolve_structure(structure):
             xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
             z["rect_mm"] = [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4)]
 
+    # ---- 朝向歧义守卫 ----
+    # 若安装孔分布本身具有镜像/旋转对称（如四角正方形），单孔 calibration 只能解平移、
+    # 分辨不出板子朝向（mirror_y / rotate_deg）。此时给出提醒，避免"对齐了却朝向反了"的误判。
+    warns = []
+    if calib:
+        pts = [(float(m["x_mm"]), float(m["y_mm"])) for m in structure.get("mounting_holes") or []]
+        if len(pts) >= 2:
+            n = len(pts)
+            cx = sum(q[0] for q in pts) / n
+            cy = sum(q[1] for q in pts) / n
+            rel = {(round(q[0] - cx, 3), round(q[1] - cy, 3)) for q in pts}
+            def _sym(f):
+                return {(round(fx, 3), round(fy, 3)) for fx, fy in (f(dx, dy) for dx, dy in rel)} == rel
+            syms = [nm for nm, okk in (
+                ("Y 翻转镜像", _sym(lambda dx, dy: (dx, -dy))),
+                ("X 翻转镜像", _sym(lambda dx, dy: (-dx, dy))),
+                ("90° 旋转", _sym(lambda dx, dy: (-dy, dx))),
+                ("180° 旋转", _sym(lambda dx, dy: (-dx, -dy))),
+            ) if okk]
+            if syms:
+                warns.append(
+                    "安装孔分布对 " + "/".join(syms) + " 对称：单孔 calibration 只解平移、定不了朝向，"
+                    f"本次按 mirror_y={mirror_y}、rotate={rot:g}° 计算；"
+                    "请用连接器/丝印等非对称特征核对朝向（朝向错会把对的判成错的）")
+
     meta = {
         "applied": True, "mirror_y": mirror_y, "rotate_deg": rot,
         "translate_mm": [round(translate[0], 4), round(translate[1], 4)],
         "calibration": cal_note,
+        "warnings": warns,
     }
     return rs, meta
 
@@ -689,6 +715,8 @@ def render_report(result):
         if tf.get("calibration"):
             note += f"；{tf['calibration']}"
         L.append(f"- 结构坐标对齐：{note}（已换算到 PCB 坐标系后检查；修正值仍用你的结构坐标）")
+        for wmsg in tf.get("warnings") or []:
+            L.append(f"- ⚠ 坐标系提醒：{wmsg}")
     L.append("")
     L.append(f"**总评：{ _status_cn(s['status']) }**（PASS={_status_cn('PASS')} / WARN={_status_cn('WARN')} / FAIL={_status_cn('FAIL')}）\n")
     L.append("## 1. 总览\n")

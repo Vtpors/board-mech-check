@@ -2,21 +2,24 @@
  "meta": {
   "project": "我的第一块电路板",
   "structure_name": "case4_enclosure_step",
-  "generated_at": "2026-12-21 14:57:50",
+  "generated_at": "2026-12-21 15:07:38",
   "units": "mm",
   "transform": {
    "applied": true,
-   "mirror_y": true,
+   "mirror_y": false,
    "rotate_deg": 0.0,
    "translate_mm": [
     -2.5,
-    1.5
+    -101.5
    ],
-   "calibration": "由校准孔 H1 反推平移 (-2.500, 1.500)"
+   "calibration": "由校准孔 H1 反推平移 (-2.500, -101.500)",
+   "warnings": [
+    "安装孔分布对 Y 翻转镜像/X 翻转镜像/90° 旋转/180° 旋转 对称：单孔 calibration 只解平移、定不了朝向，本次按 mirror_y=False、rotate=0° 计算；请用连接器/丝印等非对称特征核对朝向（朝向错会把对的判成错的）"
+   ]
   }
  },
  "summary": {
-  "status": "FAIL",
+  "status": "PASS",
   "mounting_holes": {
    "status": "PASS",
    "PASS": 4,
@@ -25,10 +28,10 @@
    "total": 4
   },
   "interfaces": {
-   "status": "FAIL",
-   "PASS": 0,
+   "status": "PASS",
+   "PASS": 1,
    "WARN": 0,
-   "FAIL": 1,
+   "FAIL": 0,
    "total": 1
   },
   "height": {
@@ -38,7 +41,7 @@
    "FAIL": 0,
    "total": 5
   },
-  "corrections": 1
+  "corrections": 0
  },
  "mounting_holes": {
   "status": "PASS",
@@ -48,7 +51,7 @@
     "status": "PASS",
     "target_mm": [
      4.65,
-     -4.65
+     -95.35
     ],
     "mate": {
      "type": "screw_clearance",
@@ -62,7 +65,7 @@
      "designator": null,
      "pad_number": null,
      "cx_mm": 4.65,
-     "cy_mm": -4.65,
+     "cy_mm": -95.35,
      "d_mm": 3.4,
      "w_mm": null,
      "l_mm": null,
@@ -93,6 +96,96 @@
     "status": "PASS",
     "target_mm": [
      95.35,
+     -95.35
+    ],
+    "mate": {
+     "type": "screw_clearance",
+     "screw": "M3",
+     "fit": "normal"
+    },
+    "matched_hole": {
+     "kind": "round",
+     "source": "fill_circle",
+     "plated": false,
+     "designator": null,
+     "pad_number": null,
+     "cx_mm": 95.35,
+     "cy_mm": -95.35,
+     "d_mm": 3.4,
+     "w_mm": null,
+     "l_mm": null,
+     "angle_deg": null,
+     "distance_mm": 0.0
+    },
+    "metrics": {
+     "worst_d_mm": 3.2,
+     "allowed_offset_mm": 0.05,
+     "offset_mm": 0.0,
+     "margin_mm": 0.05,
+     "spec_lo_mm": 3.4,
+     "spec_hi_mm": 3.58,
+     "fit": "normal",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
+    },
+    "issues": [],
+    "notes": [
+     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
+    ],
+    "suggestions": [],
+    "candidate_count": 1
+   },
+   {
+    "id": "H3",
+    "status": "PASS",
+    "target_mm": [
+     4.65,
+     -4.65
+    ],
+    "mate": {
+     "type": "screw_clearance",
+     "screw": "M3",
+     "fit": "normal"
+    },
+    "matched_hole": {
+     "kind": "round",
+     "source": "fill_circle",
+     "plated": false,
+     "designator": null,
+     "pad_number": null,
+     "cx_mm": 4.65,
+     "cy_mm": -4.65,
+     "d_mm": 3.4,
+     "w_mm": null,
+     "l_mm": null,
+     "angle_deg": null,
+     "distance_mm": 0.0
+    },
+    "metrics": {
+     "worst_d_mm": 3.2,
+     "allowed_offset_mm": 0.05,
+     "offset_mm": 0.0,
+     "margin_mm": 0.05,
+     "spec_lo_mm": 3.4,
+     "spec_hi_mm": 3.58,
+     "fit": "normal",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
+    },
+    "issues": [],
+    "notes": [
+     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
+    ],
+    "suggestions": [],
+    "candidate_count": 1
+   },
+   {
+    "id": "H4",
+    "status": "PASS",
+    "target_mm": [
+     95.35,
      -4.65
     ],
     "mate": {
@@ -132,108 +225,18 @@
     ],
     "suggestions": [],
     "candidate_count": 1
-   },
-   {
-    "id": "H3",
-    "status": "PASS",
-    "target_mm": [
-     4.65,
-     -95.35
-    ],
-    "mate": {
-     "type": "screw_clearance",
-     "screw": "M3",
-     "fit": "normal"
-    },
-    "matched_hole": {
-     "kind": "round",
-     "source": "fill_circle",
-     "plated": false,
-     "designator": null,
-     "pad_number": null,
-     "cx_mm": 4.65,
-     "cy_mm": -95.35,
-     "d_mm": 3.4,
-     "w_mm": null,
-     "l_mm": null,
-     "angle_deg": null,
-     "distance_mm": 0.0
-    },
-    "metrics": {
-     "worst_d_mm": 3.2,
-     "allowed_offset_mm": 0.05,
-     "offset_mm": 0.0,
-     "margin_mm": 0.05,
-     "spec_lo_mm": 3.4,
-     "spec_hi_mm": 3.58,
-     "fit": "normal",
-     "fab": "npth_rout",
-     "fab_desc": "无铜锣孔（普锣）±0.20",
-     "pos_tol_mm": 0.05
-    },
-    "issues": [],
-    "notes": [
-     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
-    ],
-    "suggestions": [],
-    "candidate_count": 1
-   },
-   {
-    "id": "H4",
-    "status": "PASS",
-    "target_mm": [
-     95.35,
-     -95.35
-    ],
-    "mate": {
-     "type": "screw_clearance",
-     "screw": "M3",
-     "fit": "normal"
-    },
-    "matched_hole": {
-     "kind": "round",
-     "source": "fill_circle",
-     "plated": false,
-     "designator": null,
-     "pad_number": null,
-     "cx_mm": 95.35,
-     "cy_mm": -95.35,
-     "d_mm": 3.4,
-     "w_mm": null,
-     "l_mm": null,
-     "angle_deg": null,
-     "distance_mm": 0.0
-    },
-    "metrics": {
-     "worst_d_mm": 3.2,
-     "allowed_offset_mm": 0.05,
-     "offset_mm": 0.0,
-     "margin_mm": 0.05,
-     "spec_lo_mm": 3.4,
-     "spec_hi_mm": 3.58,
-     "fit": "normal",
-     "fab": "npth_rout",
-     "fab_desc": "无铜锣孔（普锣）±0.20",
-     "pos_tol_mm": 0.05
-    },
-    "issues": [],
-    "notes": [
-     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
-    ],
-    "suggestions": [],
-    "candidate_count": 1
    }
   ],
   "corrections": [],
   "notes": []
  },
  "interfaces": {
-  "status": "FAIL",
+  "status": "PASS",
   "items": [
    {
     "id": "IF1",
     "designator": "USB1",
-    "status": "FAIL",
+    "status": "PASS",
     "connector_bbox_mm": [
      92.665,
      -51.774,
@@ -246,41 +249,27 @@
     ],
     "opening": {
      "cx_mm": 94.9515,
-     "cy_mm": -51.85,
+     "cy_mm": -48.15,
      "w_mm": 8.0,
      "h_mm": 11.5
     },
     "metrics": {
-     "offset_mm": 3.717,
+     "offset_mm": 0.017,
      "align_tol_mm": 0.5,
      "margins_mm": {
       "x_min": 1.714,
       "x_max": 1.714,
-      "y_min": 5.826,
-      "y_max": -1.608
+      "y_min": 2.126,
+      "y_max": 2.092
      },
-     "min_margin_mm": -1.608,
+     "min_margin_mm": 1.714,
      "clearance_warn_mm": 0.3
     },
-    "issues": [
-     "接口被结构遮挡（连接器焊盘区超出开孔：y_max 越界 1.608mm）"
-    ],
+    "issues": [],
     "notes": []
    }
   ],
-  "corrections": [
-   {
-    "side": "structure",
-    "path": "interfaces[IF1].opening",
-    "set": {
-     "cx_mm": 94.951,
-     "cy_mm": -48.133,
-     "w_mm": 5.572,
-     "h_mm": 8.282
-    },
-    "reason": "按连接器焊盘包围盒 [92.665, -51.774, 97.237, -44.492]居中并每边留 0.5mm 边距重设开孔"
-   }
-  ],
+  "corrections": [],
   "notes": []
  },
  "height": {
@@ -351,18 +340,6 @@
   "unresolved": [],
   "notes": []
  },
- "corrections": [
-  {
-   "side": "structure",
-   "path": "interfaces[IF1].opening",
-   "set": {
-    "cx_mm": 97.451,
-    "cy_mm": 49.633,
-    "w_mm": 5.572,
-    "h_mm": 8.282
-   },
-   "reason": "按连接器焊盘包围盒 [92.665, -51.774, 97.237, -44.492]居中并每边留 0.5mm 边距重设开孔"
-  }
- ],
- "corrections_applied_to_structure": 1
+ "corrections": [],
+ "corrections_applied_to_structure": 0
 }

@@ -63,8 +63,8 @@ python src/checks.py --board data/geom_firstboard.json \
 # 3) 全部测试（不依赖 EDA）
 python tests/test_geometry.py       # 20/20
 python tests/verify_boards.py       # 39/39
-python tests/test_checks_unit.py    # 49/49
-python tests/run_cases.py           # 55/55（重跑 4 个案例并与预期比对）
+python tests/test_checks_unit.py    # 51/51
+python tests/run_cases.py           # 53/53（重跑 4 个案例并与预期比对）
 ```
 
 量 STEP 外壳：
@@ -124,6 +124,8 @@ python src/step_measure.py cases/case4_enclosure_step/enclosure.step
   所有结构孔位、接口开孔（旋转 90/270 时 w/h 互换）、分区矩形都按它换到 PCB 坐标系再检查。
 - **校准用法**：先确定结构件的坐标系朝向（是否 y 反向、旋转多少度），再挑一个"这个结构孔在板上对应哪个孔"
   （如 H1 → PCB 孔 (4.65, -4.65)），填进 `calibration`；工具自动算出平移量，报告里会写明。
+  ⚠ 单孔 calibration 只解**平移**、解不出朝向（mirror_y / rotate_deg）。若安装孔分布是对称图形（如四角正方形），
+  报告会给出「⚠ 坐标系提醒」——此时必须用连接器/丝印等非对称特征核对朝向，否则会把对位的判成错位。
 - 报告与结果里的坐标是 PCB 坐标系；**`corrections.json` / `structure_fixed.json` 里的修改值会反变换回你自己
   的结构参数坐标系**（可直接回填 Fusion 参数）。
 - 案例（case1–3）均未用 transform（假定同坐标系）。
@@ -148,7 +150,7 @@ python src/step_measure.py cases/case4_enclosure_step/enclosure.step
 | `case1_normal_firstboard` | 我的第一块电路板 | 正常（4×M3 孔对位、USB1 开孔、6mm 内腔） | 全部 PASS，0 修正 | ✅ PASS（孔 4/4、接口 1/1、限高 5/5） |
 | `case2_hole_offset_2mm` | 我的第一块电路板 | 结构孔 H2 故意偏 2mm | 安装孔 FAIL（仅 H2），修正 x→4.65 | ✅ FAIL，H2 偏差 2.000mm > 容许 0.050mm，修正 1 条 |
 | `case3_cover_height_chassis` | 底盘PCB | 接口 CN1 开孔偏 → 遮挡；内腔 10mm < 器件 12.01/10.5mm | 接口 FAIL（IF1）、限高 FAIL（6 个器件）、2 条修正 | ✅ FAIL，IF1 越界、C14/C1/C5/C9/C12/F1 超高，开孔+腔高修正 |
-| `case4_enclosure_step` | 我的第一块电路板 | **真实外壳 STEP**（Fusion 建模，独立运行；2026-12-21 改版 v2：板孔 Ø3.4、柱内孔 Ø3.4） | 由工具独立判定 | 孔 4/4 **PASS**（Ø3.4 normal + 普锣 ±0.2 + 位置公差 0.05 → 容许 0.05）；USB 窗**未移动**（偏 3.717mm、遮挡 1.608mm）→**FAIL**；限高 5/5 PASS；1 条修正（开窗） |
+| `case4_enclosure_step` | 我的第一块电路板 | **真实外壳 STEP**（Fusion 建模，独立运行；v2 2026-12-21：板孔 Ø3.4、柱内孔 Ø3.4；板子按 EDA 导出坐标平移到 4 柱上，无镜像） | 由工具独立判定 | ✅ 全部 PASS：孔 4/4（Ø3.4 normal + 普锣 ±0.2 + 位置公差 0.05 → 容许 0.05，偏移 0）、接口 1/1（窗中心与 USB1 中心差 0.017mm、最小余量 1.714mm）、限高 5/5；**0 修正** |
 
 每个案例 `cases/<case>/out/` 内有 `report.md`、`result.json`、`corrections.json`、`structure_fixed.json`。
 

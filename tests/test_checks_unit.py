@@ -242,6 +242,19 @@ r = checks.run_checks(board, st5)
 ok(r["summary"]["mounting_holes"]["status"] == "PASS" and r["meta"]["transform"]["applied"],
    "校准坐标系后检查 PASS，meta 记录 transform", r["summary"])
 
+st_sym = {"mounting_holes": [
+    {"id": "H1", "x_mm": 0.0, "y_mm": 0.0}, {"id": "H2", "x_mm": 10.0, "y_mm": 0.0},
+    {"id": "H3", "x_mm": 0.0, "y_mm": 10.0}, {"id": "H4", "x_mm": 10.0, "y_mm": 10.0}],
+    "transform": {"calibration": {"hole_id": "H1", "pcb_x_mm": 1.0, "pcb_y_mm": 2.0}}}
+rs_sym, meta_sym = checks.resolve_structure(st_sym)
+ok(any("对称" in w for w in meta_sym.get("warnings") or []), "四角对称孔+calibration → 朝向歧义提醒", meta_sym.get("warnings"))
+st_ns = {"mounting_holes": [
+    {"id": "H1", "x_mm": 0.0, "y_mm": 0.0}, {"id": "H2", "x_mm": 10.0, "y_mm": 1.0},
+    {"id": "H3", "x_mm": 0.0, "y_mm": 10.0}],
+    "transform": {"calibration": {"hole_id": "H1", "pcb_x_mm": 1.0, "pcb_y_mm": 2.0}}}
+_, meta_ns = checks.resolve_structure(st_ns)
+ok(not meta_ns.get("warnings"), "非对称孔位 → 不产生朝向提醒", meta_ns.get("warnings"))
+
 board = {"holes": [hole_round(4.77, -4.65, 3.4)], "components": []}
 st6 = {"mounting_holes": [{"id": "H1", "x_mm": 5.0, "y_mm": 0.0,
                            "mate": {"type": "screw_clearance", "screw": "M3", "fit": "normal"},
