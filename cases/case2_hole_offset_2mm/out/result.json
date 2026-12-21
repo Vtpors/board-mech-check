@@ -2,7 +2,7 @@
  "meta": {
   "project": "我的第一块电路板",
   "structure_name": "case2_hole_offset_2mm",
-  "generated_at": "2026-12-19 15:08:55",
+  "generated_at": "2026-12-21 14:57:50",
   "units": "mm",
   "transform": {
    "applied": false
@@ -46,7 +46,7 @@
     "mate": {
      "type": "screw_clearance",
      "screw": "M3",
-     "fit": "close"
+     "fit": "normal"
     },
     "matched_hole": {
      "kind": "round",
@@ -56,27 +56,27 @@
      "pad_number": null,
      "cx_mm": 4.65,
      "cy_mm": -4.65,
-     "d_mm": 3.2,
+     "d_mm": 3.4,
      "w_mm": null,
      "l_mm": null,
      "angle_deg": null,
      "distance_mm": 0.0
     },
     "metrics": {
-     "worst_d_mm": 3.1,
+     "worst_d_mm": 3.2,
      "allowed_offset_mm": 0.05,
      "offset_mm": 0.0,
      "margin_mm": 0.05,
-     "spec_lo_mm": 3.2,
-     "spec_hi_mm": 3.32,
-     "fit": "close",
-     "fab": "npth_precision_rout",
-     "fab_desc": "无铜精锣 ±0.10",
-     "pos_tol_mm": 0.0
+     "spec_lo_mm": 3.4,
+     "spec_hi_mm": 3.58,
+     "fit": "normal",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
     },
     "issues": [],
     "notes": [
-     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
     ],
     "suggestions": [],
     "candidate_count": 1
@@ -91,7 +91,7 @@
     "mate": {
      "type": "screw_clearance",
      "screw": "M3",
-     "fit": "close"
+     "fit": "normal"
     },
     "matched_hole": {
      "kind": "round",
@@ -101,29 +101,29 @@
      "pad_number": null,
      "cx_mm": 4.65,
      "cy_mm": -95.35,
-     "d_mm": 3.2,
+     "d_mm": 3.4,
      "w_mm": null,
      "l_mm": null,
      "angle_deg": null,
      "distance_mm": 2.0
     },
     "metrics": {
-     "worst_d_mm": 3.1,
+     "worst_d_mm": 3.2,
      "allowed_offset_mm": 0.05,
      "offset_mm": 2.0,
      "margin_mm": -1.95,
-     "spec_lo_mm": 3.2,
-     "spec_hi_mm": 3.32,
-     "fit": "close",
-     "fab": "npth_precision_rout",
-     "fab_desc": "无铜精锣 ±0.10",
-     "pos_tol_mm": 0.0
+     "spec_lo_mm": 3.4,
+     "spec_hi_mm": 3.58,
+     "fit": "normal",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
     },
     "issues": [
      "孔位偏移 2mm 超过可容许 0.05mm（超 1.95mm）"
     ],
     "notes": [
-     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
     ],
     "suggestions": [],
     "candidate_count": 1
@@ -138,7 +138,7 @@
     "mate": {
      "type": "screw_clearance",
      "screw": "M3",
-     "fit": "close"
+     "fit": "normal"
     },
     "matched_hole": {
      "kind": "round",
@@ -148,27 +148,27 @@
      "pad_number": null,
      "cx_mm": 95.35,
      "cy_mm": -95.35,
-     "d_mm": 3.2,
+     "d_mm": 3.4,
      "w_mm": null,
      "l_mm": null,
      "angle_deg": null,
      "distance_mm": 0.0
     },
     "metrics": {
-     "worst_d_mm": 3.1,
+     "worst_d_mm": 3.2,
      "allowed_offset_mm": 0.05,
      "offset_mm": 0.0,
      "margin_mm": 0.05,
-     "spec_lo_mm": 3.2,
-     "spec_hi_mm": 3.32,
-     "fit": "close",
-     "fab": "npth_precision_rout",
-     "fab_desc": "无铜精锣 ±0.10",
-     "pos_tol_mm": 0.0
+     "spec_lo_mm": 3.4,
+     "spec_hi_mm": 3.58,
+     "fit": "normal",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
     },
     "issues": [],
     "notes": [
-     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
     ],
     "suggestions": [],
     "candidate_count": 1
@@ -183,7 +183,7 @@
     "mate": {
      "type": "screw_clearance",
      "screw": "M3",
-     "fit": "close"
+     "fit": "normal"
     },
     "matched_hole": {
      "kind": "round",
@@ -193,27 +193,27 @@
      "pad_number": null,
      "cx_mm": 95.35,
      "cy_mm": -4.65,
-     "d_mm": 3.2,
+     "d_mm": 3.4,
      "w_mm": null,
      "l_mm": null,
      "angle_deg": null,
      "distance_mm": 0.0
     },
     "metrics": {
-     "worst_d_mm": 3.1,
+     "worst_d_mm": 3.2,
      "allowed_offset_mm": 0.05,
      "offset_mm": 0.0,
      "margin_mm": 0.05,
-     "spec_lo_mm": 3.2,
-     "spec_hi_mm": 3.32,
-     "fit": "close",
-     "fab": "npth_precision_rout",
-     "fab_desc": "无铜精锣 ±0.10",
-     "pos_tol_mm": 0.0
+     "spec_lo_mm": 3.4,
+     "spec_hi_mm": 3.58,
+     "fit": "normal",
+     "fab": "npth_rout",
+     "fab_desc": "无铜锣孔（普锣）±0.20",
+     "pos_tol_mm": 0.05
     },
     "issues": [],
     "notes": [
-     "设计孔径 3.2mm 符合 ISO 273 M3 close 档 3.2–3.32mm"
+     "设计孔径 3.4mm 符合 ISO 273 M3 normal 档 3.4–3.58mm"
     ],
     "suggestions": [],
     "candidate_count": 1

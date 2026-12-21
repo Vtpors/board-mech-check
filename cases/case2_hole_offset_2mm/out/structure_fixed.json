@@ -15,10 +15,10 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
-   "fab": "npth_precision_rout",
-   "pos_tol_mm": 0.0,
+   "fab": "npth_rout",
+   "pos_tol_mm": 0.05,
    "match_radius_mm": 3.0
   },
   {
@@ -28,10 +28,10 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
-   "fab": "npth_precision_rout",
-   "pos_tol_mm": 0.0,
+   "fab": "npth_rout",
+   "pos_tol_mm": 0.05,
    "match_radius_mm": 3.0
   },
   {
@@ -41,10 +41,10 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
-   "fab": "npth_precision_rout",
-   "pos_tol_mm": 0.0,
+   "fab": "npth_rout",
+   "pos_tol_mm": 0.05,
    "match_radius_mm": 3.0
   },
   {
@@ -54,10 +54,10 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
-   "fab": "npth_precision_rout",
-   "pos_tol_mm": 0.0,
+   "fab": "npth_rout",
+   "pos_tol_mm": 0.05,
    "match_radius_mm": 3.0
   }
  ],

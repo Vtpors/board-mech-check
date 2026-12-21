@@ -64,7 +64,7 @@ python src/checks.py --board data/geom_firstboard.json \
 python tests/test_geometry.py       # 20/20
 python tests/verify_boards.py       # 39/39
 python tests/test_checks_unit.py    # 49/49
-python tests/run_cases.py           # 58/58（重跑 4 个案例并与预期比对）
+python tests/run_cases.py           # 55/55（重跑 4 个案例并与预期比对）
 ```
 
 量 STEP 外壳：
@@ -148,12 +148,11 @@ python src/step_measure.py cases/case4_enclosure_step/enclosure.step
 | `case1_normal_firstboard` | 我的第一块电路板 | 正常（4×M3 孔对位、USB1 开孔、6mm 内腔） | 全部 PASS，0 修正 | ✅ PASS（孔 4/4、接口 1/1、限高 5/5） |
 | `case2_hole_offset_2mm` | 我的第一块电路板 | 结构孔 H2 故意偏 2mm | 安装孔 FAIL（仅 H2），修正 x→4.65 | ✅ FAIL，H2 偏差 2.000mm > 容许 0.050mm，修正 1 条 |
 | `case3_cover_height_chassis` | 底盘PCB | 接口 CN1 开孔偏 → 遮挡；内腔 10mm < 器件 12.01/10.5mm | 接口 FAIL（IF1）、限高 FAIL（6 个器件）、2 条修正 | ✅ FAIL，IF1 越界、C14/C1/C5/C9/C12/F1 超高，开孔+腔高修正 |
-| `case4_enclosure_step` | 我的第一块电路板 | **真实外壳 STEP**（Fusion 建模，独立运行）：4 柱 + 右壁 USB 窗 + 内腔 5.53 | 由工具独立判定 | ✅ 孔 4/4 FAIL（3.2 close + 普锣 ±0.2 + 位置公差 0.05 无侧隙→改 3.4）；USB 窗偏 3.717mm、遮挡 1.608mm→FAIL；限高 5/5 PASS；5 条修正 |
+| `case4_enclosure_step` | 我的第一块电路板 | **真实外壳 STEP**（Fusion 建模，独立运行；2026-12-21 改版 v2：板孔 Ø3.4、柱内孔 Ø3.4） | 由工具独立判定 | 孔 4/4 **PASS**（Ø3.4 normal + 普锣 ±0.2 + 位置公差 0.05 → 容许 0.05）；USB 窗**未移动**（偏 3.717mm、遮挡 1.608mm）→**FAIL**；限高 5/5 PASS；1 条修正（开窗） |
 
 每个案例 `cases/<case>/out/` 内有 `report.md`、`result.json`、`corrections.json`、`structure_fixed.json`。
 
-> ⚠ 案例假设分两类：**case1–3 的结构参数是人工测试夹具**（例如 case1 的通过依赖「精锣 ±0.10 + 结构位置公差 0」，
-> 按普锣 ±0.20 会变 WARN）；**case4 是用户独立建模的真实外壳 STEP**（其板厚 1.6 / 位置公差 0.05 / 普锣 / 侧窗投影宽等假设另列）。
+> ⚠ 案例假设分两类：**case1–3 的结构参数是人工测试夹具**（case1/case2 现在按「M3 normal 档 Ø3.4 + 普锣 ±0.20 + 结构位置公差 0.05」判定，不再依赖精锣）；**case4 是用户独立建模的真实外壳 STEP**（其板厚 1.6 / 位置公差 0.05 / 普锣 / 侧窗投影宽等假设另列）。
 > 逐条见 `cases/ASSUMPTIONS.md`。
 
 ## 回归基准（提取层）
@@ -161,7 +160,7 @@ python src/step_measure.py cases/case4_enclosure_step/enclosure.step
 | 板子 | 器件 | 高度覆盖 | 板框 (mm) | 统一孔表 |
 |---|---|---|---|---|
 | 555呼吸灯板 | 22 | 22/22 | 43.18 × 38.10 | 6（J1 4 槽孔 + J2 2 圆孔，均金属化） |
-| 我的第一块电路板 | 5 | 5/5 | 100 × 100 | 8（4×M3 Ø3.2 Fill 非金属化 + USB1 2 圆孔/2 槽孔） |
+| 我的第一块电路板 | 5 | 5/5 | 100 × 100 | 8（4×M3 Ø3.4 Fill 非金属化 + USB1 2 圆孔/2 槽孔） |
 | 底盘PCB | 55 | 55/55（DRC 48 + LCSC 兜底 7） | 185 × 190（+65×65 内挖空） | 156（154 圆 + F1 2 槽孔） |
 | 本地 `.eprj3`：我的第一块PCB | 0（空 PCB） | 0/0 | 无 | 0（验证 `--path` 能开本地工程） |
 

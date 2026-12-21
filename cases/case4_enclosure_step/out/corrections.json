@@ -1,37 +1,5 @@
 [
  {
-  "side": "pcb",
-  "path": "pcb.hole_for[H1]",
-  "set": {
-   "hole_design_mm": 3.4
-  },
-  "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
- },
- {
-  "side": "pcb",
-  "path": "pcb.hole_for[H2]",
-  "set": {
-   "hole_design_mm": 3.4
-  },
-  "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
- },
- {
-  "side": "pcb",
-  "path": "pcb.hole_for[H3]",
-  "set": {
-   "hole_design_mm": 3.4
-  },
-  "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
- },
- {
-  "side": "pcb",
-  "path": "pcb.hole_for[H4]",
-  "set": {
-   "hole_design_mm": 3.4
-  },
-  "reason": "close 档 3.2mm 在无铜锣孔（普锣）±0.20下最坏 3mm，与 M3 大径 3mm 无有效侧隙（再扣位置公差 0.05mm）；改 normal 档 Ø3.4mm 可留出余量"
- },
- {
   "side": "structure",
   "path": "interfaces[IF1].opening",
   "set": {

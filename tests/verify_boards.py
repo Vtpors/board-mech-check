@@ -65,8 +65,8 @@ def main() -> int:
     check("孔 8 个（4 Fill + 4 焊盘）", len(d["holes"]) == 8, str(len(d["holes"])))
     m3 = [h for h in d["holes"] if h["source"] == "fill_circle"]
     check("4 个安装孔(Fill, 非金属化)", len(m3) == 4 and all(not h["plated"] for h in m3), str(len(m3)))
-    check("安装孔全为 Ø3.2mm 圆孔",
-          all(h["kind"] == "round" and abs(h["d_mm"] - 3.2) < 0.01 for h in m3),
+    check("安装孔全为 Ø3.4mm 圆孔",
+          all(h["kind"] == "round" and abs(h["d_mm"] - 3.4) < 0.01 for h in m3),
           str([h.get("d_mm") for h in m3]))
     xs = sorted(round(h["cx_mm"], 2) for h in m3)
     ys = sorted(round(h["cy_mm"], 2) for h in m3)

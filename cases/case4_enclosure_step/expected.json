@@ -2,13 +2,12 @@
   "board": "data/geom_firstboard.json",
   "exit_code": 2,
   "summary_status": "FAIL",
-  "checks": {"mounting_holes": "FAIL", "interfaces": "FAIL", "height": "PASS"},
-  "mounting_fail_ids": ["H1", "H2", "H3", "H4"],
+  "checks": {"mounting_holes": "PASS", "interfaces": "FAIL", "height": "PASS"},
+  "mounting_fail_ids": [],
   "interface_fail_ids": ["IF1"],
   "height_fail_designators": [],
-  "correction_paths_contains": ["interfaces[IF1].opening", "pcb.hole_for[H1]", "pcb.hole_for[H4]"],
+  "correction_paths_contains": ["interfaces[IF1].opening"],
   "correction_matches": [
-    {"path": "interfaces[IF1].opening", "set": {"cx_mm": 97.451, "cy_mm": 49.633, "w_mm": 5.572, "h_mm": 8.282}},
-    {"path": "pcb.hole_for[H1]", "set": {"hole_design_mm": 3.4}}
+    {"path": "interfaces[IF1].opening", "set": {"cx_mm": 97.451, "cy_mm": 49.633, "w_mm": 5.572, "h_mm": 8.282}}
   ]
 }

@@ -1,7 +1,7 @@
 {
  "name": "case4_enclosure_step",
  "board": "我的第一块电路板",
- "source": "外壳 STEP（Fusion 导出）：enclosure.step（原件 D:/嘉立创PCb step文件/外壳（我的第一块pcb）.step）",
+ "source": "外壳 STEP（Fusion 导出，2026-12-21 改版）：enclosure.step（原件 D:/嘉立创PCB step文件/外壳.step；柱内孔 Ø3.2→Ø3.4，窗未动）",
  "coordinate_note": "本文件坐标 = Fusion 外壳模型坐标（mm）：X 同上、Y 已镜像（Fusion Y 朝上）；由 transform(mirror_y + 校准孔 H1) 换算到 PCB 坐标。内腔净高 = 顶盖内表面 z13.63 −(柱顶 z6.50 + 板厚 1.6 假设) = 5.53mm",
  "warn_margin_mm": 0.03,
  "cavity": {
@@ -16,7 +16,7 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
    "fab": "npth_rout",
    "pos_tol_mm": 0.05,
@@ -29,7 +29,7 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
    "fab": "npth_rout",
    "pos_tol_mm": 0.05,
@@ -42,7 +42,7 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
    "fab": "npth_rout",
    "pos_tol_mm": 0.05,
@@ -55,7 +55,7 @@
    "mate": {
     "type": "screw_clearance",
     "screw": "M3",
-    "fit": "close"
+    "fit": "normal"
    },
    "fab": "npth_rout",
    "pos_tol_mm": 0.05,
