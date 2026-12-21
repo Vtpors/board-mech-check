@@ -37,8 +37,18 @@
 | `data/geom_*.json` | 三块云端板 + 本地空板的提取结果（回归基准） |
 | `cases/` | 4 个案例：结构参数 `structure.json`、预期 `expected.json`、输出 `out/`；case4 含真实外壳 STEP |
 | `cases/ASSUMPTIONS.md` | **案例假设清单**：哪些是实测、哪些是夹具/假设（必读） |
-| `tests/` | 几何单测、板卡回归、检查单元测试、三案例回归 |
+| `tests/` | 几何单测、板卡回归、检查单元测试、四案例回归、篡改演示 |
+| `verify.bat` | Windows 一键验收：用真 Python 跑全部测试 + 自动“改坏一个数看能否抓出” |
 | `docs/验收表.md` | 目标 → 状态 → 验证方式 → 证据 |
+
+## 一键验收（Windows，不用敲命令）
+
+双击仓库根目录的 **`verify.bat`**（或在黑框里输入 `verify.bat` 回车）。它会：
+跑完 4 组离线测试（20/39/51/53 全过）→ 自动把 case4 的外壳开窗故意挪 6.65mm 验证「接口遮挡 FAIL + 修正」能抓到 → 打开 `cases/case4_enclosure_step/out/report.md`。
+
+> 为什么不用直接敲 `python`：若你的 cmd 里 `python` 指向 Windows 应用商店的占位程序（执行后什么都不输出），
+> 就是没找到真 Python。`verify.bat` 里写死了本机 WorkBuddy 自带 Python 的路径（`%USERPROFILE%\.workbuddy\binaries\python\versions\3.13.12\python.exe`），
+> 换机器/换路径时改这一行即可。
 
 ## 快速开始
 
