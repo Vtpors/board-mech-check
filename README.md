@@ -37,14 +37,29 @@
 | `data/geom_*.json` | 三块云端板 + 本地空板的提取结果（回归基准） |
 | `cases/` | 4 个案例：结构参数 `structure.json`、预期 `expected.json`、输出 `out/`；case4 含真实外壳 STEP |
 | `cases/ASSUMPTIONS.md` | **案例假设清单**：哪些是实测、哪些是夹具/假设（必读） |
-| `tests/` | 几何单测、板卡回归、检查单元测试、四案例回归、篡改演示 |
+| `ui/index.html` | 小 App 前端：本地网页（下拉选板卡/结构 → 开始检查 → 显示总评/三类/修正；纯离线、无 CDN） |
+| `ui/server.py` | 小 App 后端：Python 标准库 `http.server`（接口：options / run / refresh / report / struct / quit） |
+| `start_app.bat` | **双击启动小 App**（pythonw 起服务 + 自动开浏览器） |
+| `tests/` | 几何单测、板卡回归、检查单元测试、四案例回归、App API 冒烟、篡改演示 |
 | `verify.bat` | Windows 一键验收：用真 Python 跑全部测试 + 自动“改坏一个数看能否抓出” |
 | `docs/验收表.md` | 目标 → 状态 → 验证方式 → 证据 |
+
+## 小 App（双击即用，日常推荐）
+
+双击仓库根目录的 **`start_app.bat`** → 浏览器自动打开「板卡与结构协同检查助手」页面：
+
+1. 下拉选 **板卡数据**、**结构参数**（默认已选好：我的第一块电路板 + case4 真实外壳）
+2. 点 **「开始检查」**（或切换下拉框也会自动跑）→ 直接显示 `总评：通过/不通过`、三类检查的通过/不通过数、修正建议、坐标系提醒
+3. 点 **「查看完整报告」** 看排版好的报告；**「查看参数」** 看结构参数 JSON；**「从 EDA 刷新」** 重新从嘉立创EDA 提取（需客户端已登录）
+4. 用完点页面底部 **「退出服务」**
+
+原理：`start_app.bat` 用 `pythonw` 在 `127.0.0.1` 随机端口起一个本地服务（`ui/server.py`），
+页面只是壳，判定逻辑仍是 `src/checks.py`；数据不出本机，不需要联网，不需要额外安装任何包。
 
 ## 一键验收（Windows，不用敲命令）
 
 双击仓库根目录的 **`verify.bat`**（或在黑框里输入 `verify.bat` 回车）。它会：
-跑完 4 组离线测试（20/39/51/53 全过）→ 自动把 case4 的外壳开窗故意挪 6.65mm 验证「接口遮挡 FAIL + 修正」能抓到 → 打开 `cases/case4_enclosure_step/out/report.md`。
+跑完全部 6 项（20/39/51/53/14 全过 + 篡改演示）→ 自动把 case4 的外壳开窗故意挪 6.65mm 验证「接口遮挡 FAIL + 修正」能抓到 → 打开 `cases/case4_enclosure_step/out/report.md`。
 
 > 为什么不用直接敲 `python`：若你的 cmd 里 `python` 指向 Windows 应用商店的占位程序（执行后什么都不输出），
 > 就是没找到真 Python。`verify.bat` 里写死了本机 WorkBuddy 自带 Python 的路径（`%USERPROFILE%\.workbuddy\binaries\python\versions\3.13.12\python.exe`），
@@ -75,6 +90,7 @@ python tests/test_geometry.py       # 20/20
 python tests/verify_boards.py       # 39/39
 python tests/test_checks_unit.py    # 51/51
 python tests/run_cases.py           # 53/53（重跑 4 个案例并与预期比对）
+python tests/test_app_api.py        # 14/14（小 App 后端接口：options/run/report/struct/file）
 ```
 
 量 STEP 外壳：

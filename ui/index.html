@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>板卡与结构协同检查助手</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1c2333; --muted:#6b7688; --line:#e3e8f0;
+    --blue:#2563eb; --blue-dark:#1d4ed8; --green:#15803d; --green-bg:#ecfdf5; --green-bd:#b7ebc9;
+    --red:#b91c1c; --red-bg:#fef2f2; --red-bd:#f6c4c4; --amber:#a16207; --amber-bg:#fffbeb; --amber-bd:#fde68a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;}
+  .top{max-width:1020px;margin:0 auto;padding:26px 20px 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .top h1{font-size:22px;margin:0 0 4px;font-weight:650;letter-spacing:.3px}
+  .top .sub{margin:0;color:var(--muted);font-size:13px}
+  .top .badge{font-size:12px;color:var(--blue);border:1px solid #c7d7fb;background:#eff4ff;border-radius:999px;padding:3px 12px;white-space:nowrap;margin-top:6px}
+  main{max-width:1020px;margin:0 auto;padding:10px 20px 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 2px 10px rgba(22,42,80,.05);margin-bottom:16px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  select{flex:1;min-width:280px;max-width:620px;height:38px;border:1px solid #cfd7e3;border-radius:9px;padding:0 10px;font:inherit;color:var(--text);background:#fff;outline:none}
+  select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .btn{height:38px;border-radius:9px;border:1px solid transparent;padding:0 16px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
+  .btn.ghost{background:#fff;border-color:#cfd7e3;color:#334155}
+  .btn.ghost:hover{border-color:#94a3b8;background:#f8fafc}
+  .btn.primary{background:var(--blue);color:#fff;font-weight:600;font-size:15px;height:42px;padding:0 26px}
+  .btn.primary:hover{background:var(--blue-dark)}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .actions{display:flex;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap}
+  .hint{color:var(--muted);font-size:13px}
+  .hint.err{color:var(--red)}
+  .hint.ok{color:var(--green)}
+  .hidden{display:none !important}
+
+  .verdict{display:flex;align-items:center;gap:14px;border-radius:12px;padding:14px 18px;margin-bottom:14px;border:1px solid var(--line)}
+  .verdict .label{font-size:12.5px;color:var(--muted)}
+  .verdict .value{font-size:26px;font-weight:650;line-height:1.2}
+  .verdict.pass{background:var(--green-bg);border-color:var(--green-bd)} .verdict.pass .value{color:var(--green)}
+  .verdict.fail{background:var(--red-bg);border-color:var(--red-bd)}   .verdict.fail .value{color:var(--red)}
+  .verdict.warn{background:var(--amber-bg);border-color:var(--amber-bd)} .verdict.warn .value{color:var(--amber)}
+  .verdict .who{margin-left:auto;text-align:right;color:var(--muted);font-size:12.5px}
+
+  .checks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  @media(max-width:760px){.checks{grid-template-columns:1fr}}
+  .chk{border:1px solid var(--line);border-radius:11px;padding:12px 14px;background:#fbfcfe}
+  .chk .name{font-size:13px;color:var(--muted);margin-bottom:4px}
+  .chk .st{font-size:18px;font-weight:650}
+  .chk .cnt{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .chk.pass{border-color:var(--green-bd);background:var(--green-bg)} .chk.pass .st{color:var(--green)}
+  .chk.fail{border-color:var(--red-bd);background:var(--red-bg)}     .chk.fail .st{color:var(--red)}
+  .chk.warn{border-color:var(--amber-bd);background:var(--amber-bg)} .chk.warn .st{color:var(--amber)}
+
+  .notice{border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px;border:1px solid var(--line);background:#f8fafc}
+  .notice.amber{background:var(--amber-bg);border-color:var(--amber-bd);color:#7c4a03}
+  .notice h4{margin:0 0 4px;font-size:13px;font-weight:600}
+  .notice ul{margin:0;padding-left:18px}
+  table.corr{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+  table.corr th,table.corr td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  table.corr th{background:#f2f5fa;font-weight:600}
+  .res-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .console{margin-top:14px;color:var(--muted);font-size:12px}
+  .console pre{background:#0f172a;color:#dbe6f5;border-radius:9px;padding:10px 12px;overflow:auto;max-height:180px;font-size:12px;line-height:1.5}
+  footer{max-width:1020px;margin:0 auto;padding:4px 20px 26px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>板卡与结构协同检查助手</h1>
+    <p class="sub">板卡几何 × 结构参数 → ① 安装孔对位　② 接口遮挡　③ 限高冲突　· 本地离线运行</p>
+  </div>
+  <span class="badge">board-mech-check</span>
+</div>
+
+<main>
+  <section class="card">
+    <div class="field">
+      <label>① 板卡数据（来自嘉立创EDA 工程提取，已存档）</label>
+      <div class="row">
+        <select id="board"></select>
+        <button id="btn-refresh" class="btn ghost" title="重新从嘉立创EDA提取（需要客户端已登录）">从 EDA 刷新</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>② 结构参数（外壳 / 支架）</label>
+      <div class="row">
+        <select id="structure"></select>
+        <button id="btn-open-struct" class="btn ghost" title="查看这个结构参数的 JSON">查看参数</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-run" class="btn primary">开始检查</button>
+      <span id="hint" class="hint"></span>
+    </div>
+  </section>
+
+  <section id="result" class="card hidden">
+    <div id="verdict" class="verdict">
+      <div>
+        <div class="label">总评</div>
+        <div class="value" id="verdict-text"></div>
+      </div>
+      <div class="who" id="who"></div>
+    </div>
+    <div class="checks" id="checks"></div>
+    <div id="warnbox" class="notice amber hidden"></div>
+    <div id="corrbox"></div>
+    <div class="res-actions">
+      <a id="lnk-report" class="btn ghost" target="_blank" rel="noopener">查看完整报告</a>
+      <a id="lnk-corr" class="btn ghost" target="_blank" rel="noopener">修正参数 JSON</a>
+    </div>
+    <details class="console"><summary>从 EDA 刷新 / 命令行输出（供排查）</summary><pre id="console"></pre></details>
+  </section>
+</main>
+
+<footer>
+  <span>本地小 App · 数据不出本机 · 判定逻辑与命令行版共用 <code>src/checks.py</code></span>
+  <a href="#" id="btn-quit">退出服务</a>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const CN = { PASS: '通过', WARN: '注意', FAIL: '不通过', SKIPPED: '跳过' };
+const ITEM_NAMES = { mounting_holes: '① 安装孔对位', interfaces: '② 接口遮挡', height: '③ 限高冲突' };
+let OPTIONS = null;
+let last = null;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = { ok: false, error: 'HTTP ' + r.status }; }
+  if (!r.ok && j && j.ok === undefined) j.ok = false;
+  return j;
+}
+
+function setHint(msg, cls) {
+  const h = $('hint');
+  h.textContent = msg || '';
+  h.className = 'hint' + (cls ? ' ' + cls : '');
+}
+
+function fillSelect(sel, items, prev) {
+  sel.innerHTML = '';
+  items.forEach(it => {
+    const o = document.createElement('option');
+    o.value = it.value;
+    o.textContent = it.label;
+    sel.appendChild(o);
+  });
+  if (prev && items.some(it => it.value === prev)) sel.value = prev;
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function loadOptions(keep) {
+  OPTIONS = await api('/api/options');
+  const bsel = $('board'), ssel = $('structure');
+  const prevB = (keep && bsel.value) || localStorage.getItem('bmc.board') || '';
+  const prevS = (keep && ssel.value) || localStorage.getItem('bmc.case') || '';
+  const boards = OPTIONS.boards.map(it => ({
+    value: it.stem,
+    label: it.name + (it.components ? `（${it.components} 器件 / ${it.holes} 孔）` : '（空板）')
+  }));
+  const structs = OPTIONS.structures.map(it => ({
+    value: it.case,
+    label: it.name + (it.board ? `　—　板：${it.board}` : '')
+  }));
+  fillSelect(bsel, boards, prevB || undefined);
+  fillSelect(ssel, structs, prevS || undefined);
+  const defB = boards.find(b => b.value === 'geom_firstboard');
+  const defS = structs.find(s => s.value === 'case4_enclosure_step');
+  if (!keep) {
+    if (defB && !localStorage.getItem('bmc.board')) bsel.value = defB.value;
+    if (defS && !localStorage.getItem('bmc.case')) ssel.value = defS.value;
+  }
+}
+
+function verdictClass(st) { return st === 'PASS' ? 'pass' : st === 'FAIL' ? 'fail' : 'warn'; }
+
+function render(res) {
+  last = res;
+  $('result').classList.remove('hidden');
+  const v = $('verdict'), st = res.status || 'FAIL';
+  v.className = 'verdict ' + verdictClass(st);
+  $('verdict-text').textContent = CN[st] || st;
+  $('who').innerHTML = `板卡：${esc(res.board_name)}<br>结构：${esc(res.case)}`;
+
+  const checks = $('checks');
+  checks.innerHTML = '';
+  const sm = res.summary || {};
+  ['mounting_holes', 'interfaces', 'height'].forEach(k => {
+    const d = sm[k] || {};
+    const s = d.status || 'SKIPPED';
+    const div = document.createElement('div');
+    div.className = 'chk ' + verdictClass(s);
+    const extra = [];
+    if (d.WARN) extra.push(`注意 ${d.WARN}`);
+    if (d.FAIL) extra.push(`不通过 ${d.FAIL}`);
+    div.innerHTML = `<div class="name">${ITEM_NAMES[k]}</div>
+      <div class="st">${CN[s] || s}</div>
+      <div class="cnt">通过 ${d.PASS || 0} / 共 ${d.total || 0}${extra.length ? '　·　' + extra.join('，') : ''}</div>`;
+    checks.appendChild(div);
+  });
+
+  const wb = $('warnbox');
+  const ws = res.warnings || [];
+  if (ws.length) {
+    wb.classList.remove('hidden');
+    wb.innerHTML = '<h4>坐标系提醒</h4><ul>' + ws.map(w => `<li>${esc(w)}</li>`).join('') + '</ul>';
+  } else wb.classList.add('hidden');
+
+  const cb = $('corrbox');
+  const cs = res.corrections || [];
+  if (cs.length) {
+    cb.innerHTML = `<div class="notice"><h4>修正建议（${cs.length} 条）</h4>
+      <table class="corr"><thead><tr><th>#</th><th>归属</th><th>路径</th><th>建议值</th><th>原因</th></tr></thead><tbody>` +
+      cs.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.side === 'pcb' ? 'PCB 侧' : '结构侧')}</td>
+        <td><code>${esc(c.path)}</code></td><td><code>${esc(JSON.stringify(c.set))}</code></td>
+        <td>${esc(c.reason || '')}</td></tr>`).join('') + '</tbody></table></div>';
+  } else {
+    cb.innerHTML = '<div class="notice">无需修正。</div>';
+  }
+
+  const key = res.key;
+  $('lnk-report').href = '/report?key=' + encodeURIComponent(key);
+  $('lnk-corr').href = '/api/file?key=' + encodeURIComponent(key) + '&name=corrections.json';
+  $('console').textContent = res.console || '';
+}
+
+async function runCheck() {
+  const board = $('board').value, cs = $('structure').value;
+  localStorage.setItem('bmc.board', board);
+  localStorage.setItem('bmc.case', cs);
+  if (!board || !cs) { setHint('请先选择板卡与结构参数', 'err'); return; }
+  $('btn-run').disabled = true;
+  setHint('检查中…');
+  try {
+    const res = await api('/api/run', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ board, case: cs })
+    });
+    if (!res.ok) { setHint(res.error || '检查失败', 'err'); return; }
+    render(res);
+    setHint('完成', 'ok');
+  } catch (e) {
+    setHint('请求失败：' + e, 'err');
+  } finally {
+    $('btn-run').disabled = false;
+  }
+}
+
+async function refreshFromEDA() {
+  const board = $('board').value;
+  if (!board) return;
+  const btn = $('btn-refresh');
+  btn.disabled = true;
+  setHint('正在从嘉立创EDA 提取（需要客户端已登录，可能 30~120 秒）…');
+  try {
+    const r = await api('/api/refresh', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ board })
+    });
+    if (!r.ok) { setHint(r.error || '提取失败', 'err'); return; }
+    await loadOptions(true);
+    $('board').value = board;
+    setHint('已从 EDA 刷新板卡数据，正在重新检查…', 'ok');
+    await runCheck();
+  } catch (e) {
+    setHint('请求失败：' + e, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function openStructure() {
+  const cs = $('structure').value;
+  if (!cs) return;
+  window.open('/struct?case=' + encodeURIComponent(cs), '_blank');
+}
+
+$('btn-run').addEventListener('click', runCheck);
+$('btn-refresh').addEventListener('click', refreshFromEDA);
+$('btn-open-struct').addEventListener('click', openStructure);
+$('board').addEventListener('change', runCheck);
+$('structure').addEventListener('change', runCheck);
+$('btn-quit').addEventListener('click', async (ev) => {
+  ev.preventDefault();
+  try { await api('/api/quit', { method: 'POST', body: '{}' }); } catch (e) {}
+  document.body.innerHTML = '<div style="max-width:640px;margin:80px auto;font:15px/1.8 \'Microsoft YaHei UI\',sans-serif;color:#334155">' +
+    '<h2 style="font-weight:600">服务已退出</h2><p>可以直接关掉这个页面了。下次使用请再双击 <code>start_app.bat</code>。</p></div>';
+});
+
+(async function init() {
+  try {
+    await loadOptions(false);
+    setHint('选好板卡与结构参数后点“开始检查”，或直接切换下拉框');
+    await runCheck();
+  } catch (e) {
+    setHint('初始化失败：' + e, 'err');
+  }
+})();
+</script>
+</body>
+</html>

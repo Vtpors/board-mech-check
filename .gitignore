@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .workbuddy/
 *.log
+
+app_out/
+ui/.port
+ui/server_err.log

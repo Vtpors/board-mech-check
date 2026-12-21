@@ -1,0 +1,101 @@
+"""小 App 后端 API 冒烟测试（不起浏览器、不依赖 EDA；会写 app_out/，不污染 cases/）。"""
+import json
+import sys
+import threading
+import urllib.request
+import urllib.error
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "ui"))
+import server  # noqa: E402
+
+passed = 0
+failed = []
+
+
+def ok(cond, name, extra=""):
+    global passed
+    if cond:
+        passed += 1
+        print(f"  ok  {name}")
+    else:
+        failed.append(name)
+        print(f"  FAIL {name}  {extra}")
+
+
+def req(base, path, data=None):
+    url = base + path
+    if data is None:
+        try:
+            r = urllib.request.urlopen(url, timeout=120)
+            return r.status, r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8")
+    body = json.dumps(data).encode("utf-8")
+    rq = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        r = urllib.request.urlopen(rq, timeout=120)
+        return r.status, r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8")
+
+
+def main():
+    srv = server.make_server(0)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        st, html = req(base, "/")
+        ok(st == 200 and "板卡与结构协同检查助手" in html, "GET / 返回页面")
+
+        st, raw = req(base, "/api/options")
+        opt = json.loads(raw)
+        stems = [b["stem"] for b in opt.get("boards", [])]
+        cases = [s["case"] for s in opt.get("structures", [])]
+        ok("geom_firstboard" in stems and "geom_chassis" in stems, "options 列出板卡数据", stems)
+        ok("case4_enclosure_step" in cases and "case1_normal_firstboard" in cases, "options 列出结构参数", cases)
+
+        # case4：真实外壳 → 应 PASS，且带对称孔位提醒
+        st, raw = req(base, "/api/run", {"board": "geom_firstboard", "case": "case4_enclosure_step"})
+        r = json.loads(raw)
+        ok(st == 200 and r.get("ok") and r.get("status") == "PASS", "run: case4 → PASS", r.get("error") or r.get("status"))
+        ok(r["summary"]["mounting_holes"]["PASS"] == 4 and r["summary"]["interfaces"]["PASS"] == 1
+           and r["summary"]["height"]["PASS"] == 5, "run: case4 三项 4/1/5", r.get("summary"))
+        ok(bool(r.get("warnings")), "run: case4 带坐标系提醒（对称孔位）", r.get("warnings"))
+        key = r.get("key")
+        ok(key == "case4_enclosure_step__geom_firstboard", "run: 返回 key", key)
+
+        st, page = req(base, f"/report?key={key}")
+        ok(st == 200 and "总评" in page and "<table>" in page, "report 渲染为 HTML（含表格）")
+
+        st, raw = req(base, f"/api/file?key={key}&name=corrections.json")
+        ok(st == 200 and json.loads(raw) == [], "file: case4 corrections.json = []")
+
+        st, raw = req(base, "/api/run", {"board": "geom_firstboard", "case": "case2_hole_offset_2mm"})
+        r2 = json.loads(raw)
+        ok(st == 200 and r2.get("status") == "FAIL" and len(r2.get("corrections") or []) == 1,
+           "run: case2 → FAIL + 1 条修正", r2.get("status"))
+        ok(any(c.get("path") == "mounting_holes[H2]" for c in r2.get("corrections") or []),
+           "run: case2 修正定位到 H2")
+
+        st, page = req(base, "/struct?case=case4_enclosure_step")
+        ok(st == 200 and "mounting_holes" in page, "struct: 展示结构参数")
+
+        st, raw = req(base, "/api/run", {"board": "geom_firstboard", "case": "no_such_case"})
+        ok(st == 400 and json.loads(raw).get("ok") is False, "run: 未知 case → 400")
+        st, raw = req(base, "/api/file?key=../x&name=result.json")
+        ok(st == 400, "file: 拒绝路径穿越 key")
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    print()
+    print(f"{passed}/{passed + len(failed)} 通过")
+    sys.exit(0 if not failed else 1)
+
+
+if __name__ == "__main__":
+    main()
