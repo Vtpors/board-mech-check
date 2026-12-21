@@ -56,6 +56,11 @@
   .scard .exp{font-size:12px;margin-top:6px;font-weight:600}
   .scard .exp.ok{color:var(--green)} .scard .exp.fail{color:var(--red)} .scard .exp.none{color:var(--muted);font-weight:400}
   .scard-empty{border:1px dashed #c3cfe2;border-radius:11px;padding:14px;color:var(--muted);font-size:13px;background:#fafbfd}
+  .scard.mismatch{opacity:.62;border-style:dashed;background:#fcfcfd}
+  .scard.mismatch:hover{opacity:1}
+  .scard .mm{color:#b45309;font-weight:600}
+  .pairbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--amber-bd);background:var(--amber-bg);color:#7c4a03;border-radius:10px;padding:9px 13px;font-size:12.5px;margin-top:10px;line-height:1.6}
+  .pairbar .sp{flex:1;min-width:220px}
   .tag{font-size:11px;border-radius:999px;padding:1px 8px;white-space:nowrap;line-height:1.5;flex-shrink:0}
   .tag.real{background:#e7f0ff;color:#1d4ed8;border:1px solid #c7d7fb}
   .tag.demo{background:#fff7e6;color:#a16207;border:1px solid #fde68a}
@@ -125,6 +130,7 @@
       <div id="struct-real" class="scards"></div>
       <div class="sgroup-title" id="demo-title">演示夹具 <span class="sgroup-note">人工造的测试夹具，用来看三类检查怎么抓错</span></div>
       <div id="struct-demo" class="scards"></div>
+      <div id="pairnotice" class="pairbar hidden"></div>
       <div class="struct-tools">
         <button id="btn-open-struct" class="btn ghost small" title="查看选中方案的 structure.json 原文">查看选中方案的 JSON</button>
         <button id="btn-toggle-step" class="btn ghost small" title="粘贴外壳 STEP 路径，自动生成结构参数草稿">＋ 用外壳 STEP 生成结构方案</button>
@@ -185,6 +191,7 @@ const ITEM_NAMES = { mounting_holes: '① 安装孔对位', interfaces: '② 接
 let OPTIONS = null;
 let BOARDS = [];
 let selCase = null;
+let pendingCase = null;   // 点了「非当前板卡配套」的卡片 → 等用户确认是否切板卡
 let last = null;
 
 async function api(path, opts) {
@@ -224,17 +231,31 @@ function structTitle(caseId) {
   return m ? m.title : caseId;
 }
 
+function curBoard() {
+  return BOARDS.find(b => b.value === $('board').value) || null;
+}
+function isMismatch(s) {
+  const cb = curBoard();
+  return !!(s && s.board && cb && s.board !== cb.name);
+}
+
 function cardHtml(s) {
   const demo = s.kind === 'demo';
   const tag = `<span class="tag ${demo ? 'demo' : 'real'}">${demo ? '演示' : '真实'}</span>`;
   const picked = s.case === selCase ? '<span class="picked">✓ 已选</span>' : '';
-  const board = s.board ? `配套板卡：${esc(s.board)}` : '未声明配套板卡';
+  const mm = isMismatch(s);
+  const cb = curBoard();
+  const board = s.board
+    ? `配套板卡：${esc(s.board)}${mm ? ` <span class="mm">（非当前板卡${cb ? '「' + esc(cb.name) + '」' : ''}）</span>` : ''}`
+    : '未声明配套板卡';
   let exp = '';
   if (s.expected) {
     const cls = s.expected_kind === 'fail' ? 'fail' : (s.expected_kind === 'ok' ? 'ok' : 'none');
     exp = `<div class="exp ${cls}">预期：${esc(s.expected)}</div>`;
   }
-  return `<button type="button" class="scard${s.case === selCase ? ' active' : ''}" data-case="${esc(s.case)}" title="点击选中并检查">
+  const cls = `scard${s.case === selCase ? ' active' : ''}${mm ? ' mismatch' : ''}`;
+  const tip = mm ? `配套板卡是「${s.board}」——点它不会自动切板卡，会先让你确认` : '点击选中并检查';
+  return `<button type="button" class="${cls}" data-case="${esc(s.case)}" title="${esc(tip)}">
       <div class="top"><span class="ttl">${esc(s.title)}</span>${tag}${picked}</div>
       <div class="bd">${board}</div>
       <div class="ds">${esc(s.desc || '')}</div>${exp}
@@ -251,47 +272,102 @@ function renderStructureCards() {
   $('demo-title').classList.toggle('hidden', demo.length === 0);
   $('struct-demo').classList.toggle('hidden', demo.length === 0);
   document.querySelectorAll('.scard').forEach(el => {
-    el.addEventListener('click', () => selectCase(el.dataset.case, { switchBoard: true }));
+    el.addEventListener('click', () => onCardClick(el.dataset.case));
   });
 }
 
-function boardLabel(it) {
-  return it.name + (it.components ? `（${it.components} 器件 / ${it.holes} 孔）` : '（空板）');
+function onCardClick(cid) {
+  const s = structMeta(cid);
+  if (!s) return;
+  if (isMismatch(s)) {          // 不配套：不自动切板卡，先给确认条
+    pendingCase = cid;
+    renderStructureCards();
+    updatePairNotice();
+    setHint(`「${s.title}」配套板卡是「${s.board}」——请在上方确认是否切换板卡`, 'err');
+    return;
+  }
+  selectCase(cid);
 }
 
-function alignBoardToCase() {
-  const m = structMeta(selCase);
-  if (!m || !m.board) return false;
-  const b = BOARDS.find(x => x.name === m.board);
-  if (b && $('board').value !== b.value) {
-    $('board').value = b.value;
-    $('step-board').value = b.value;
-    return true;
+function updatePairNotice() {
+  const el = $('pairnotice');
+  const cb = curBoard();
+  if (!cb || !OPTIONS) { el.classList.add('hidden'); return; }
+  if (pendingCase) {
+    const s = structMeta(pendingCase);
+    if (s) {
+      el.className = 'pairbar';
+      el.innerHTML = `<span class="sp">方案「${esc(s.title)}」的配套板卡是「${esc(s.board)}」，而 ① 现在选的是「${esc(cb.name)}」。
+        要把板卡切到「${esc(s.board)}」并用这个方案检查吗？</span>
+        <button type="button" class="btn primary small" id="btn-pair-go">切换板卡并检查</button>
+        <button type="button" class="btn ghost small" id="btn-pair-cancel">取消</button>`;
+      $('btn-pair-go').addEventListener('click', () => {
+        const b = BOARDS.find(x => x.name === s.board);
+        if (b) selectCase(pendingCase, { boardValue: b.value, hintMsg: `已切到板卡「${s.board}」，并用「${s.title}」检查` });
+      });
+      $('btn-pair-cancel').addEventListener('click', () => {
+        pendingCase = null;
+        renderStructureCards();
+        updatePairNotice();
+        setHint('已取消切换，板卡保持为「' + cb.name + '」');
+      });
+      return;
+    }
   }
-  return false;
+  const any = ((OPTIONS.structures) || []).some(s => s.board && s.board === cb.name);
+  if (!any) {
+    el.className = 'pairbar';
+    const why = (cb.components === 0 && cb.holes === 0)
+      ? `「${esc(cb.name)}」是空板存档（0 器件 / 0 孔），没有可检查的内容`
+      : `「${esc(cb.name)}」还没有配套的结构方案`;
+    el.innerHTML = `<span class="sp">当前板卡${why}。下面卡片配套的是别的板子——点卡片不会自己切板卡，会先在这里让你确认；
+      也可以用下面「＋ 用外壳 STEP 生成结构方案」给它新建一份。</span>`;
+    return;
+  }
+  el.classList.add('hidden');
+}
+
+function boardLabel(it) {
+  if (!it.components && !it.holes) return it.name + '（空板存档 · 0 器件 / 0 孔）';
+  return it.name + `（${it.components} 器件 / ${it.holes} 孔）`;
+}
+
+function boardValueOf(name) {
+  const b = BOARDS.find(x => x.name === name);
+  return b ? b.value : null;
 }
 
 async function loadOptions(keep) {
   OPTIONS = await api('/api/options');
   const bsel = $('board');
   const prevB = (keep && bsel.value) || localStorage.getItem('bmc.board') || '';
-  BOARDS = ((OPTIONS.boards) || []).map(it => ({ value: it.stem, label: boardLabel(it), name: it.name }));
+  BOARDS = ((OPTIONS.boards) || []).map(it => ({
+    value: it.stem, label: boardLabel(it), name: it.name, components: it.components, holes: it.holes
+  }));
   fillSelect(bsel, BOARDS, prevB || undefined);
   fillSelect($('step-board'), BOARDS, prevB || undefined);
   if (!keep && !localStorage.getItem('bmc.board')) {
     const defB = BOARDS.find(b => b.value === 'geom_firstboard');
     if (defB) { bsel.value = defB.value; $('step-board').value = defB.value; }
   }
-  const cases = ((OPTIONS.structures) || []).map(s => s.case);
+  const all = (OPTIONS.structures) || [];
+  const cb = curBoard();
   const want = (keep && selCase) || localStorage.getItem('bmc.case') || '';
-  if (want && cases.includes(want)) {
-    selCase = want;
+  const wantMeta = want ? structMeta(want) : null;
+  if (wantMeta && cb && wantMeta.board === cb.name) {
+    selCase = want;                                   // 存的方案与当前板卡配套 → 直接用
+  } else if (wantMeta && !keep && cb) {
+    const m = all.find(s => s.board && s.board === cb.name);   // 板卡优先：找该板卡的配套方案
+    selCase = m ? m.case : want;                      // 没有配套方案 → 保留方案但会提示“非当前板卡”
   } else {
-    const real = (OPTIONS.structures || []).find(s => s.kind !== 'demo') || {};
-    selCase = cases.includes('case4_enclosure_step') ? 'case4_enclosure_step' : (real.case || cases[0] || null);
+    const mine = all.filter(s => s.board && cb && s.board === cb.name);
+    const pick = mine.find(s => s.case === 'case4_enclosure_step') || mine[0]
+      || all.find(s => s.case === 'case4_enclosure_step') || all[0] || null;
+    selCase = pick ? pick.case : null;
   }
+  pendingCase = null;
   renderStructureCards();
-  if (!keep) alignBoardToCase();
+  updatePairNotice();
   if (selCase) localStorage.setItem('bmc.case', selCase);
 }
 
@@ -366,6 +442,14 @@ function render(res) {
 }
 
 async function runCheck(doneMsg) {
+  const mNow = selCase ? structMeta(selCase) : null;
+  if (mNow && isMismatch(mNow)) {              // 兜底：板卡与方案不配套时绝不硬跑，先让用户确认
+    pendingCase = selCase;
+    renderStructureCards();
+    updatePairNotice();
+    setHint('板卡与方案不配套——请先在上方确认是否切换板卡', 'err');
+    return;
+  }
   const board = $('board').value, cs = selCase;
   localStorage.setItem('bmc.board', board);
   localStorage.setItem('bmc.case', cs || '');
@@ -392,11 +476,18 @@ async function selectCase(cs, opts) {
   if (!structMeta(cs)) return;
   selCase = cs;
   localStorage.setItem('bmc.case', cs);
-  renderStructureCards();
+  pendingCase = null;
   let switched = false;
-  if (o.switchBoard) switched = alignBoardToCase();
+  if (o.boardValue && $('board').value !== o.boardValue) {
+    $('board').value = o.boardValue;
+    $('step-board').value = o.boardValue;
+    localStorage.setItem('bmc.board', o.boardValue);
+    switched = true;
+  }
+  renderStructureCards();
+  updatePairNotice();
   const msg = o.hintMsg || (switched
-    ? `已选「${structTitle(cs)}」，并自动切换配套板卡`
+    ? `已切到板卡「${(curBoard() || {}).name || ''}」，并用「${structTitle(cs)}」检查`
     : `已选「${structTitle(cs)}」`);
   await runCheck(msg);
 }
@@ -475,9 +566,8 @@ async function generateFromStep() {
     $('step-panel').classList.add('hidden');
     $('step-path').value = '';
     $('step-title').value = '';
-    $('board').value = board;
-    $('step-board').value = board;
-    await selectCase(r.case, { switchBoard: false, hintMsg: r.message || `已生成「${r.title}」并检查` });
+    localStorage.setItem('bmc.board', board);
+    await selectCase(r.case, { boardValue: board, hintMsg: r.message || `已生成「${r.title}」并检查` });
   } catch (e) {
     setHint('请求失败：' + e, 'err');
   } finally {
@@ -485,7 +575,18 @@ async function generateFromStep() {
   }
 }
 
-$('btn-run').addEventListener('click', () => runCheck());
+$('btn-run').addEventListener('click', () => {
+  const cb = curBoard(), m = selCase ? structMeta(selCase) : null;
+  if (!cb || !m) { setHint('请先选择板卡与结构方案', 'err'); return; }
+  if (isMismatch(m)) {                       // 不配套 → 不硬跑，先让用户确认
+    pendingCase = selCase;
+    renderStructureCards();
+    updatePairNotice();
+    setHint('板卡与方案不配套——请先在上方确认是否切换板卡', 'err');
+    return;
+  }
+  runCheck();
+});
 $('btn-apply').addEventListener('click', applyFix);
 $('btn-refresh').addEventListener('click', refreshFromEDA);
 $('btn-open-struct').addEventListener('click', openStructure);
@@ -494,7 +595,24 @@ $('btn-step-gen').addEventListener('click', generateFromStep);
 $('board').addEventListener('change', () => {
   localStorage.setItem('bmc.board', $('board').value);
   $('step-board').value = $('board').value;
-  runCheck();
+  pendingCase = null;
+  const cb = curBoard();
+  const m = selCase ? structMeta(selCase) : null;
+  if (m && cb && m.board === cb.name) {        // 当前方案正好配套 → 直接检查
+    renderStructureCards();
+    updatePairNotice();
+    runCheck();
+    return;
+  }
+  const match = ((OPTIONS.structures) || []).find(s => s.board && cb && s.board === cb.name);
+  if (match) {                                 // 这块板有配套方案 → 自动选上它
+    selectCase(match.case, { hintMsg: `已为板卡「${cb.name}」选中配套方案「${match.title}」` });
+    return;
+  }
+  renderStructureCards();                      // 这块板没有配套方案（如空板/555）→ 不跑，给提示
+  updatePairNotice();
+  $('result').classList.add('hidden');
+  setHint(`板卡「${cb ? cb.name : ''}」还没有配套的结构方案——请看 ② 下方的提示`);
 });
 $('btn-quit').addEventListener('click', async (ev) => {
   ev.preventDefault();
@@ -506,7 +624,12 @@ $('btn-quit').addEventListener('click', async (ev) => {
 (async function init() {
   try {
     await loadOptions(false);
-    if (!selCase) { setHint('请先选一块板卡与结构方案', 'err'); return; }
+    const cb = curBoard(), m = selCase ? structMeta(selCase) : null;
+    if (!selCase || !cb || !m || m.board !== cb.name) {
+      $('result').classList.add('hidden');
+      setHint('当前板卡暂无配套的结构方案——见 ② 下方提示；点别的板的卡片会先让你确认是否切换板卡');
+      return;
+    }
     await runCheck();
   } catch (e) {
     setHint('初始化失败：' + e, 'err');
