@@ -39,7 +39,7 @@ echo ==== [5/7] app api (local web app backend) ====
 "%PY%" tests\test_app_api.py
 if errorlevel 1 goto :failed
 echo.
-echo ==== [6/7] step -> structure (auto detect from enclosure STEP) ====
+echo ==== [6/7] step to structure (auto detect from enclosure STEP) ====
 "%PY%" tests\test_step_to_structure.py
 if errorlevel 1 goto :failed
 echo.
