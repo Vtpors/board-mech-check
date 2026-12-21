@@ -46,7 +46,9 @@
 | `cases/<case>/ui_meta.json` | 界面卡片用的中文名/分组（real·demo）/说明/预期（不影响检查；缺省时自动生成） |
 | `ui/index.html` | 小 App 前端：本地网页（下拉选板卡/结构 → 开始检查 → 显示总评/三类/修正；纯离线、无 CDN） |
 | `ui/server.py` | 小 App 后端：Python 标准库 `http.server`（接口：options / run / refresh / report / struct / quit） |
-| `start_app.bat` | **双击启动小 App**（pythonw 起服务 + 自动开浏览器） |
+| `start_app.bat` | **双击启动小 App（源码方式）**（pythonw 起服务 + 自动开浏览器；用本机 Python） |
+| `板卡检查助手.exe` | **双击启动小 App（免 Python，推荐）**：PyInstaller `--onefile --noconsole` 打包 `ui/server.py`，约 9MB，**内置 Python 3.13 运行时**；仍需同目录的 `data/ cases/ ui/ src/`（整个文件夹一起用） |
+| `build_exe.bat` | 改了代码后重新打包 `板卡检查助手.exe`（PyInstaller，首次需联网装 pyinstaller） |
 | `tests/` | 几何单测、板卡回归、检查单元测试、四案例回归、App API 冒烟、篡改演示 |
 | `verify.bat` | Windows 一键验收：用真 Python 跑全部测试 + 自动“改坏一个数看能否抓出” |
 | `push_retry.bat` | 推送被梯子/代理挡时双击重试（失败自动重试 6 次，每次隔 5 秒） |
@@ -57,7 +59,7 @@
 
 > 第一次用 / 想按「考官走查」顺序看：直接读 **[docs/使用说明.md](docs/使用说明.md)**（3 分钟走查路线 + FAQ + 速查卡）。
 
-双击仓库根目录的 **`start_app.bat`** → 浏览器自动打开「板卡与结构协同检查助手」页面：
+打开方式二选一：**双击 `板卡检查助手.exe`**（推荐，已内置 Python，免安装；桌面快捷方式「板卡检查助手」也可）或双击 `start_app.bat`（源码方式，用本机 Python）→ 浏览器自动打开「板卡与结构协同检查助手」页面：
 
 1. ① 板卡数据下拉选板（默认 `我的第一块电路板`）；② **结构方案是卡片单选**，分两组：**真实方案**（默认 `真实外壳（Fusion STEP）`，以及你在页面里用 STEP 生成的方案）和**演示夹具**（`演示·正常夹具` / `演示·孔偏 2mm` / `演示·开窗遮挡+超高`）。卡片上写明中文名、真实/演示标签、配套板卡、一句话说明、预期结果；**点卡片即选中并检查，并自动切到它的配套板卡**
 2. 点 **「开始检查」**（换板卡、点卡片也都会自动跑）→ 显示 `总评：通过/注意/不通过`、三类检查卡、修正建议、坐标系提醒
@@ -67,8 +69,11 @@
 5. **「查看选中方案的 JSON」** 看 structure.json 原文；**「查看完整报告」** 看排版好的报告；**「从 EDA 刷新」** 重新从嘉立创EDA 提取（需客户端已登录）
 6. 用完点页面底部 **「退出服务」**
 
-原理：`start_app.bat` 用 `pythonw` 在 `127.0.0.1` 随机端口起一个本地服务（`ui/server.py`），
+原理：`板卡检查助手.exe` / `start_app.bat` 在 `127.0.0.1` 随机端口起一个本地服务（`ui/server.py`），
 页面只是壳，判定逻辑仍是 `src/checks.py`；数据不出本机，不需要联网，不需要额外安装任何包。
+
+> exe 是**免 Python 启动器**（不是可单独拷走的绿色版）：它要读同目录的 `data/ cases/ ui/ src/`，
+> 要换机器请把整个 `board-mech-check` 文件夹一起拷；exe 模式下「从 EDA 刷新」需要本机有 Python（没找到就用 `start_app.bat` 启动）。
 
 ## 一键验收（Windows，不用敲命令）
 
@@ -234,6 +239,7 @@ python src/step_measure.py cases/case4_enclosure_step/enclosure.step
 - 安装孔按「结构参数声明的目标点 + 搜索半径」匹配最近的 PCB 孔；依赖结构参数坐标系与板卡一致。
 - 三类检查之外的（走线 DRC/电气规则/板厚/应力等）不在范围内。
 - Fusion 参数化回填脚本未实现（输出 `structure_fixed.json` 作为接口）；LLM 结论生成未接入（可选加分项）。
+- 打包 exe 未签名：某些安全软件可能提示“未知发布者”，选“仍要运行”即可；也可以直接用 `start_app.bat`（效果完全一样）。
 
 ## 资料依据
 

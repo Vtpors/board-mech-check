@@ -19,6 +19,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -28,7 +29,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-ROOT = Path(__file__).resolve().parent.parent
+# 源码运行时 ROOT = 仓库根（ui/ 的上一级）；打包成 exe（PyInstaller）时 ROOT = exe 所在目录
+ROOT = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 CASES = ROOT / "cases"
 OUT = ROOT / "app_out"
@@ -146,22 +149,41 @@ def _resolve_board(stem: str) -> Path:
 
 # ---------------------------------------------------------------- 跑检查
 
+def _load_checks():
+    """进程内加载 src/checks.py（判定逻辑只有一份：命令行版与 App 共用）。"""
+    src_dir = str(ROOT / "src")
+    if src_dir not in sys.path:
+        sys.path.insert(0, src_dir)
+    import checks as checks_mod
+    return checks_mod
+
+
 def run_check(board_stem: str, case: str) -> dict:
-    board = _resolve_board(board_stem)
-    struct = _resolve_case(case)
+    board_p = _resolve_board(board_stem)
+    struct_p = _resolve_case(case)
     out_dir = _safe_out_dir(case, board_stem)
-    proc = subprocess.run(
-        [sys.executable, str(CHECKS), "--board", str(board), "--structure", str(struct),
-         "--out-dir", str(out_dir)],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-        cwd=str(ROOT), timeout=120)
-    res_path = out_dir / "result.json"
-    if not res_path.is_file():
-        return {"ok": False, "error": (proc.stderr or proc.stdout or "checks.py 没有产出 result.json")[-1500:]}
-    res = json.loads(res_path.read_text(encoding="utf-8"))
+    checks_mod = _load_checks()
+    try:
+        board = json.loads(board_p.read_text(encoding="utf-8"))
+        structure = json.loads(struct_p.read_text(encoding="utf-8"))
+        res = checks_mod.run_checks(board, structure)
+        fixed, n_applied = checks_mod.apply_corrections(structure, res.get("corrections") or [])
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+    res["corrections_applied_to_structure"] = n_applied
+    (out_dir / "result.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "corrections.json").write_text(json.dumps(res.get("corrections") or [], ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "structure_fixed.json").write_text(json.dumps(fixed, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "report.md").write_text(checks_mod.render_report(res), encoding="utf-8")
     meta = res.get("meta") or {}
     tf = meta.get("transform") or {}
     corr = res.get("corrections") or []
+    s = res.get("summary") or {}
+    lines = [f"[{s.get('status')}] {meta.get('project')} / {meta.get('structure_name')}"]
+    for key, label in (("mounting_holes", "安装孔对位"), ("interfaces", "接口遮挡"), ("height", "限高冲突")):
+        d = s.get(key) or {}
+        lines.append(f"  {label}: {d.get('status')}  PASS={d.get('PASS')} WARN={d.get('WARN')} FAIL={d.get('FAIL')} (共 {d.get('total')})")
+    lines.append(f"  修正建议: {s.get('corrections')} 条（结构侧已应用 {n_applied} 条）")
     return {
         "ok": True,
         "key": f"{case}__{board_stem}",
@@ -169,14 +191,14 @@ def run_check(board_stem: str, case: str) -> dict:
         "case": case,
         "fixed": False,
         "board_name": (meta.get("project") or board_stem),
-        "status": (res.get("summary") or {}).get("status"),
-        "summary": res.get("summary"),
+        "status": s.get("status"),
+        "summary": s,
         "warnings": tf.get("warnings") or [],
         "alignment": {k: tf.get(k) for k in ("mirror_y", "rotate_deg", "translate_mm", "calibration")} if tf.get("applied") else None,
         "corrections": corr,
         "out_dir": str(out_dir.relative_to(ROOT)).replace("\\", "/"),
         "has_corrections": len(corr) > 0,
-        "console": proc.stdout[-800:],
+        "console": "\n".join(lines),
     }
 
 
@@ -184,10 +206,7 @@ def apply_and_recheck(board_stem: str, case: str) -> dict:
     """闭环：应用结构侧修正 → 复测 → 写 structure_fixed.json / report.md（不动原案例文件）。"""
     board_p = _resolve_board(board_stem)
     struct_p = _resolve_case(case)
-    src_dir = str(ROOT / "src")
-    if src_dir not in sys.path:
-        sys.path.insert(0, src_dir)
-    import checks as checks_mod  # 判定逻辑与命令行版共用 src/checks.py
+    checks_mod = _load_checks()  # 判定逻辑与命令行版共用 src/checks.py
 
     board = json.loads(board_p.read_text(encoding="utf-8"))
     structure = json.loads(struct_p.read_text(encoding="utf-8"))
@@ -298,15 +317,30 @@ def generate_structure_from_step(step_path_raw: str, board_stem: str, title: str
             "assumptions": st.get("assumptions") or [], "auto_notes": st.get("auto_notes") or []}
 
 
+def _extractor_python() -> str | None:
+    """跑 easyeda_geom.py 用的 Python：源码运行时就是自己；打包 exe 时找本机 Python。"""
+    if not getattr(sys, "frozen", False):
+        return sys.executable
+    cands = [os.environ.get("BMC_PYTHON") or "",
+             str(Path.home() / ".workbuddy" / "binaries" / "python" / "versions" / "3.13.12" / "python.exe")]
+    for c in cands:
+        if c and Path(c).is_file():
+            return c
+    return shutil.which("python")
+
+
 def refresh_board(stem: str) -> dict:
     board = _resolve_board(stem)
     d = json.loads(board.read_text(encoding="utf-8"))
     uuid = (d.get("project") or {}).get("uuid")
     if not uuid:
         return {"ok": False, "error": "该数据没有工程 UUID（可能是本地工程存档），无法用 EDA 刷新"}
+    py = _extractor_python()
+    if not py:
+        return {"ok": False, "error": "「从 EDA 刷新」需要本机 Python + 源码脚本；当前是打包 exe 且没找到 Python——请改用 start_app.bat 启动后再刷新"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(EXTRACT), "--uuid", uuid, "--out", str(board)],
+            [py, str(EXTRACT), "--uuid", uuid, "--out", str(board)],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
             cwd=str(ROOT), timeout=420)
     except subprocess.TimeoutExpired:
