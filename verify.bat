@@ -19,31 +19,35 @@ echo  board-mech-check  self verification
 echo  using: %PY%
 echo ============================================================
 echo.
-echo ==== [1/6] test_geometry ====
+echo ==== [1/7] test_geometry ====
 "%PY%" tests\test_geometry.py
 if errorlevel 1 goto :failed
 echo.
-echo ==== [2/6] verify_boards ====
+echo ==== [2/7] verify_boards ====
 "%PY%" tests\verify_boards.py
 if errorlevel 1 goto :failed
 echo.
-echo ==== [3/6] test_checks_unit ====
+echo ==== [3/7] test_checks_unit ====
 "%PY%" tests\test_checks_unit.py
 if errorlevel 1 goto :failed
 echo.
-echo ==== [4/6] run_cases ====
+echo ==== [4/7] run_cases ====
 "%PY%" tests\run_cases.py
 if errorlevel 1 goto :failed
 echo.
-echo ==== [5/6] app api (local web app backend) ====
+echo ==== [5/7] app api (local web app backend) ====
 "%PY%" tests\test_app_api.py
 if errorlevel 1 goto :failed
 echo.
-echo ==== [6/6] tamper demo (break the window on purpose) ====
+echo ==== [6/7] step -> structure (auto detect from enclosure STEP) ====
+"%PY%" tests\test_step_to_structure.py
+if errorlevel 1 goto :failed
+echo.
+echo ==== [7/7] tamper demo (break the window on purpose) ====
 "%PY%" tests\tamper_demo.py
 if errorlevel 1 goto :failed
 echo.
-echo ==== all 6 checks OK ====
+echo ==== all 7 checks OK ====
 echo Opening the case4 report (read these 4 points: overall PASS, holes 4/4, interface 1/1 offset 0.017 margin 1.714, warning line) ...
 start "" "cases\case4_enclosure_step\out\report.md"
 echo.

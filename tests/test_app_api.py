@@ -84,6 +84,35 @@ def main():
         st, page = req(base, "/struct?case=case4_enclosure_step")
         ok(st == 200 and "mounting_holes" in page, "struct: 展示结构参数")
 
+        # ---- /api/apply：应用结构侧修正并复测（闭环：检查 → 修正 → 复测） ----
+        st, raw = req(base, "/api/apply", {"board": "geom_firstboard", "case": "case2_hole_offset_2mm"})
+        a2 = json.loads(raw)
+        ok(st == 200 and a2.get("ok") and a2.get("applied") == 1 and a2.get("fixed") is True
+           and a2.get("before_status") == "FAIL" and a2.get("status") == "PASS",
+           "apply: case2 FAIL → 应用 1 条修正 → 复测 PASS", a2.get("error") or a2.get("status"))
+        ok(a2["summary"]["mounting_holes"]["PASS"] == 4 and a2["summary"]["height"]["PASS"] == 5,
+           "apply: case2 复测 4/4 孔、5/5 限高", a2.get("summary"))
+        k2 = a2.get("key")
+        ok(k2 == "case2_hole_offset_2mm__geom_firstboard__fixed", "apply: key 带 __fixed", k2)
+        st, raw = req(base, f"/api/file?key={k2}&name=structure_fixed.json")
+        fx = json.loads(raw)
+        h2 = next(m for m in fx["mounting_holes"] if m["id"] == "H2")
+        ok(st == 200 and abs(h2["x_mm"] - 4.65) < 1e-6, "apply: structure_fixed.json 里 H2 已改为 x=4.65", h2)
+        st, page = req(base, f"/report?key={k2}")
+        ok(st == 200 and "总评" in page and "通过" in page, "apply: 修正后的报告可查看")
+
+        st, raw = req(base, "/api/apply", {"board": "geom_chassis", "case": "case3_cover_height_chassis"})
+        a3 = json.loads(raw)
+        s3 = a3.get("summary") or {}
+        ok(st == 200 and a3.get("status") == "WARN" and a3.get("applied") == 2
+           and all(s3[k]["FAIL"] == 0 for k in ("mounting_holes", "interfaces", "height")),
+           "apply: case3 FAIL → 应用 2 条 → 复测 WARN（零 FAIL，余量 0.1 提醒）", a3.get("status"))
+
+        st, raw = req(base, "/api/apply", {"board": "geom_firstboard", "case": "case4_enclosure_step"})
+        ok(st == 400 and "没有修正建议" in raw, "apply: case4 无修正 → 400")
+        st, raw = req(base, "/api/apply", {"board": "geom_firstboard", "case": "nope"})
+        ok(st == 400, "apply: 未知 case → 400")
+
         st, raw = req(base, "/api/run", {"board": "geom_firstboard", "case": "no_such_case"})
         ok(st == 400 and json.loads(raw).get("ok") is False, "run: 未知 case → 400")
         st, raw = req(base, "/api/file?key=../x&name=result.json")

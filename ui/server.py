@@ -6,6 +6,7 @@
   GET  /                      页面（ui/index.html）
   GET  /api/options           可选的板卡数据 / 结构参数
   POST /api/run               跑一次检查（调用 src/checks.py），返回汇总
+  POST /api/apply             应用结构侧修正（apply_corrections）并复测 → 返回修正后的结果（闭环）
   POST /api/refresh           从嘉立创EDA重新提取某块板的数据（需客户端已登录）
   GET  /report?key=...        带样式的检查报告（Markdown → HTML）
   GET  /api/file?key=&name=   查看输出文件（result.json / corrections.json / structure_fixed.json）
@@ -116,8 +117,10 @@ def run_check(board_stem: str, case: str) -> dict:
     return {
         "ok": True,
         "key": f"{case}__{board_stem}",
-        "board_name": (meta.get("project") or board_stem),
+        "board": board_stem,
         "case": case,
+        "fixed": False,
+        "board_name": (meta.get("project") or board_stem),
         "status": (res.get("summary") or {}).get("status"),
         "summary": res.get("summary"),
         "warnings": tf.get("warnings") or [],
@@ -126,6 +129,56 @@ def run_check(board_stem: str, case: str) -> dict:
         "out_dir": str(out_dir.relative_to(ROOT)).replace("\\", "/"),
         "has_corrections": len(corr) > 0,
         "console": proc.stdout[-800:],
+    }
+
+
+def apply_and_recheck(board_stem: str, case: str) -> dict:
+    """闭环：应用结构侧修正 → 复测 → 写 structure_fixed.json / report.md（不动原案例文件）。"""
+    board_p = _resolve_board(board_stem)
+    struct_p = _resolve_case(case)
+    src_dir = str(ROOT / "src")
+    if src_dir not in sys.path:
+        sys.path.insert(0, src_dir)
+    import checks as checks_mod  # 判定逻辑与命令行版共用 src/checks.py
+
+    board = json.loads(board_p.read_text(encoding="utf-8"))
+    structure = json.loads(struct_p.read_text(encoding="utf-8"))
+    r1 = checks_mod.run_checks(board, structure)
+    corr1 = r1.get("corrections") or []
+    fixed, applied = checks_mod.apply_corrections(structure, corr1)
+    if applied == 0:
+        if not corr1:
+            raise ValueError("没有修正建议可应用（当前检查已通过）")
+        raise ValueError("修正建议都在 PCB 侧（需在嘉立创EDA 里改板后重新提取），结构侧没有可自动应用的修正")
+    r2 = checks_mod.run_checks(board, fixed)
+    out_dir = _safe_out_dir(case, board_stem + "__fixed")
+    (out_dir / "structure_fixed.json").write_text(json.dumps(fixed, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "corrections.json").write_text(json.dumps(r2.get("corrections") or [], ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "result.json").write_text(json.dumps(r2, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "report.md").write_text(checks_mod.render_report(r2), encoding="utf-8")
+    meta = r2.get("meta") or {}
+    tf = meta.get("transform") or {}
+    s1 = (r1.get("summary") or {}).get("status")
+    s2 = (r2.get("summary") or {}).get("status")
+    corr2 = r2.get("corrections") or []
+    return {
+        "ok": True,
+        "key": f"{case}__{board_stem}__fixed",
+        "board": board_stem,
+        "case": case,
+        "fixed": True,
+        "applied": applied,
+        "before_status": s1,
+        "board_name": meta.get("project") or board_stem,
+        "status": s2,
+        "summary": r2.get("summary"),
+        "warnings": tf.get("warnings") or [],
+        "alignment": {k: tf.get(k) for k in ("mirror_y", "rotate_deg", "translate_mm", "calibration")} if tf.get("applied") else None,
+        "corrections": corr2,
+        "has_corrections": len(corr2) > 0,
+        "out_dir": str(out_dir.relative_to(ROOT)).replace("\\", "/"),
+        "console": (f"已应用 {applied} 条结构侧修正（原案例 structure.json 未被修改；修正后的参数见 structure_fixed.json）\n"
+                    f"复测：{s1} → {s2}；剩余修正 {len(corr2)} 条"),
     }
 
 
@@ -303,6 +356,9 @@ h1{{max-width:1000px;margin:0 auto 12px;font:600 18px 'Microsoft YaHei UI',sans-
         try:
             if u.path == "/api/run":
                 r = run_check(str(body.get("board") or ""), str(body.get("case") or ""))
+                self._json(r, 200 if r.get("ok") else 400)
+            elif u.path == "/api/apply":
+                r = apply_and_recheck(str(body.get("board") or ""), str(body.get("case") or ""))
                 self._json(r, 200 if r.get("ok") else 400)
             elif u.path == "/api/refresh":
                 r = refresh_board(str(body.get("board") or ""))

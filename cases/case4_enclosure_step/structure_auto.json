@@ -1,0 +1,101 @@
+{
+  "name": "enclosure_auto",
+  "board": "我的第一块电路板",
+  "source": "由 src/step_to_structure.py 自动识别自 enclosure.step（几何自动识别，假设见 assumptions；请人工核对）",
+  "coordinate_note": "坐标为 STEP 模型坐标（mm）；transform（mirror_y / rotate_deg / translate_mm）由螺柱孔图案匹配 + 开窗↔连接器消歧自动得出；结构侧修正值会按 transform 反变换回 STEP 坐标。",
+  "warn_margin_mm": 0.03,
+  "cavity": {
+    "height_mm": 6.9,
+    "warn_margin_mm": 0.5
+  },
+  "mounting_holes": [
+    {
+      "id": "H1",
+      "x_mm": 7.15,
+      "y_mm": 6.15,
+      "mate": {
+        "type": "screw_clearance",
+        "screw": "M3",
+        "fit": "normal"
+      },
+      "fab": "npth_rout",
+      "pos_tol_mm": 0.05,
+      "match_radius_mm": 5.0
+    },
+    {
+      "id": "H2",
+      "x_mm": 97.85,
+      "y_mm": 6.15,
+      "mate": {
+        "type": "screw_clearance",
+        "screw": "M3",
+        "fit": "normal"
+      },
+      "fab": "npth_rout",
+      "pos_tol_mm": 0.05,
+      "match_radius_mm": 5.0
+    },
+    {
+      "id": "H3",
+      "x_mm": 7.15,
+      "y_mm": 96.85,
+      "mate": {
+        "type": "screw_clearance",
+        "screw": "M3",
+        "fit": "normal"
+      },
+      "fab": "npth_rout",
+      "pos_tol_mm": 0.05,
+      "match_radius_mm": 5.0
+    },
+    {
+      "id": "H4",
+      "x_mm": 97.85,
+      "y_mm": 96.85,
+      "mate": {
+        "type": "screw_clearance",
+        "screw": "M3",
+        "fit": "normal"
+      },
+      "fab": "npth_rout",
+      "pos_tol_mm": 0.05,
+      "match_radius_mm": 5.0
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "IF1",
+      "designator": "USB1",
+      "opening": {
+        "cx_mm": 97.4515,
+        "cy_mm": 53.352,
+        "w_mm": 5.572,
+        "h_mm": 11.5
+      },
+      "align_tol_mm": 0.5,
+      "clearance_warn_mm": 0.3,
+      "clearance_mm": 0.5
+    }
+  ],
+  "transform": {
+    "mirror_y": false,
+    "rotate_deg": 0.0,
+    "translate_mm": [
+      -2.5,
+      -101.5
+    ]
+  },
+  "assumptions": [
+    "注意：底板上的穿孔 Ø3.2 比柱内孔小（Ø3.4）——若螺钉要穿过底板，需确认底板孔是否也要放大；本草稿只按螺柱孔直径判螺钉过孔配合",
+    "板厚按 1.6 mm 假设（模型里没有板）：内腔净高 = 顶/口沿 z 15.0 − 螺柱顶 z 6.5 − 板厚 1.6 = 6.9 mm",
+    "STEP 中未找到覆盖内腔的顶盖内表面（开口外壳，口沿 z=15.0）：内腔净高按口沿高度算；若上方另有顶盖/机壳，请把顶盖内表面高度填进 cavity.height_mm（会更严格）",
+    "安装孔工艺按 npth_rout（无铜锣孔（普锣）±0.20），结构位置公差 0.05 mm；fit 档位由柱孔直径按 ISO 273 自动匹配（区间见 src/specs.py）",
+    "接口开窗：沿墙方向取 STEP 实测窗范围；垂直墙方向（2D 投影，无物理意义）按连接器焊盘包围盒 + 每边 0.5 mm 边距生成"
+  ],
+  "auto_notes": [
+    "识别到 4 个螺柱：柱外径 Ø6.0、柱孔 Ø3.4、柱顶 z=6.5（底板内表面 z=1.5）",
+    "对齐：螺柱孔图案匹配到板卡安装孔 4/4 个；8 个朝向候选并列（对称孔位）；开窗↔连接器位置消歧（窗所在墙面正对连接器一侧，窗中心与最近连接器中心偏差 0.015mm）",
+    "transform = mirror_y:False, rotate_deg:0, translate_mm:[-2.5, -101.5]（孔位匹配残差 0.0 mm）",
+    "开窗 → USB1：沿墙方向实测窗宽 11.500mm、窗中心与连接器中心偏差 0.015mm；垂直墙方向按焊盘包围盒 + 每边 0.5mm 边距生成"
+  ]
+}

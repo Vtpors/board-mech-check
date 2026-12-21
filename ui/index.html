@@ -60,7 +60,9 @@
   table.corr{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
   table.corr th,table.corr td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
   table.corr th{background:#f2f5fa;font-weight:600}
-  .res-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .res-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+  .btn.primary.small{height:34px;padding:0 16px;font-size:13.5px}
+  .applied-tag{color:var(--green);font-weight:600}
   .console{margin-top:14px;color:var(--muted);font-size:12px}
   .console pre{background:#0f172a;color:#dbe6f5;border-radius:9px;padding:10px 12px;overflow:auto;max-height:180px;font-size:12px;line-height:1.5}
   footer{max-width:1020px;margin:0 auto;padding:4px 20px 26px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
@@ -110,6 +112,7 @@
     <div id="warnbox" class="notice amber hidden"></div>
     <div id="corrbox"></div>
     <div class="res-actions">
+      <button id="btn-apply" class="btn primary small hidden">应用修正并复测</button>
       <a id="lnk-report" class="btn ghost" target="_blank" rel="noopener">查看完整报告</a>
       <a id="lnk-corr" class="btn ghost" target="_blank" rel="noopener">修正参数 JSON</a>
     </div>
@@ -189,7 +192,9 @@ function render(res) {
   const v = $('verdict'), st = res.status || 'FAIL';
   v.className = 'verdict ' + verdictClass(st);
   $('verdict-text').textContent = CN[st] || st;
-  $('who').innerHTML = `板卡：${esc(res.board_name)}<br>结构：${esc(res.case)}`;
+  const who = [`板卡：${esc(res.board_name)}`, `结构：${esc(res.case)}`];
+  if (res.fixed) who.push(`<span class="applied-tag">已应用 ${res.applied} 条结构侧修正并复测（原结果：${CN[res.before_status] || res.before_status}）</span>`);
+  $('who').innerHTML = who.join('<br>');
 
   const checks = $('checks');
   checks.innerHTML = '';
@@ -229,7 +234,23 @@ function render(res) {
 
   const key = res.key;
   $('lnk-report').href = '/report?key=' + encodeURIComponent(key);
-  $('lnk-corr').href = '/api/file?key=' + encodeURIComponent(key) + '&name=corrections.json';
+  const lnkC = $('lnk-corr');
+  if (res.fixed) {
+    lnkC.href = '/api/file?key=' + encodeURIComponent(key) + '&name=structure_fixed.json';
+    lnkC.textContent = '修正后的结构参数 JSON';
+  } else {
+    lnkC.href = '/api/file?key=' + encodeURIComponent(key) + '&name=corrections.json';
+    lnkC.textContent = '修正参数 JSON';
+  }
+  const btnA = $('btn-apply');
+  const ncorr = (res.corrections || []).length;
+  if (ncorr > 0 && !res.fixed) {
+    btnA.classList.remove('hidden');
+    btnA.disabled = false;
+    btnA.textContent = `应用 ${ncorr} 条修正并复测`;
+  } else {
+    btnA.classList.add('hidden');
+  }
   $('console').textContent = res.console || '';
 }
 
@@ -252,6 +273,26 @@ async function runCheck() {
     setHint('请求失败：' + e, 'err');
   } finally {
     $('btn-run').disabled = false;
+  }
+}
+
+async function applyFix() {
+  if (!last || !last.case || !last.board) return;
+  const btn = $('btn-apply');
+  btn.disabled = true;
+  setHint('正在应用结构侧修正并复测…');
+  try {
+    const res = await api('/api/apply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ board: last.board, case: last.case })
+    });
+    if (!res.ok) { setHint(res.error || '应用修正失败', 'err'); btn.disabled = false; return; }
+    render(res);
+    setHint(`已应用 ${res.applied} 条修正并复测：${CN[res.before_status] || res.before_status} → ${CN[res.status] || res.status}`,
+      res.status === 'PASS' ? 'ok' : '');
+  } catch (e) {
+    setHint('请求失败：' + e, 'err');
+    btn.disabled = false;
   }
 }
 
@@ -285,6 +326,7 @@ async function openStructure() {
 }
 
 $('btn-run').addEventListener('click', runCheck);
+$('btn-apply').addEventListener('click', applyFix);
 $('btn-refresh').addEventListener('click', refreshFromEDA);
 $('btn-open-struct').addEventListener('click', openStructure);
 $('board').addEventListener('change', runCheck);
