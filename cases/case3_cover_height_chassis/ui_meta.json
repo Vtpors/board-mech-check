@@ -1,0 +1,7 @@
+{
+  "title": "演示·开窗遮挡+超高",
+  "kind": "demo",
+  "desc": "人工夹具（配底盘PCB）：CN1 开窗偏心遮挡 + 内腔 10mm 装不下 6 个器件（C1/C5/C9/C12/C14/F1）",
+  "expected": "不通过（IF1 + 6 器件）→ 应用修正后「注意」",
+  "expected_kind": "fail"
+}

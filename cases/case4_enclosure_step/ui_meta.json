@@ -1,0 +1,8 @@
+{
+  "title": "真实外壳（Fusion STEP）",
+  "kind": "real",
+  "desc": "你自己在 Fusion 建的外壳 v2：4 柱外径 Ø6 / 柱孔 Ø3.4、USB 窗对中、内腔 5.53mm（手写参数，来源 enclosure.step）",
+  "expected": "全部通过（0 修正）",
+  "expected_kind": "ok",
+  "order": 1
+}

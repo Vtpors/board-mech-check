@@ -19,21 +19,53 @@
   main{max-width:1020px;margin:0 auto;padding:10px 20px 20px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 2px 10px rgba(22,42,80,.05);margin-bottom:16px}
   .field{margin-bottom:14px}
-  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .field label{display:block;font-size:13px;color:#334155;font-weight:600;margin-bottom:6px}
+  .field label .lab-note{color:#94a3b8;font-weight:400;font-size:12px}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   select{flex:1;min-width:280px;max-width:620px;height:38px;border:1px solid #cfd7e3;border-radius:9px;padding:0 10px;font:inherit;color:var(--text);background:#fff;outline:none}
   select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  input[type=text]{height:36px;border:1px solid #cfd7e3;border-radius:9px;padding:0 10px;font:inherit;color:var(--text);flex:1;min-width:240px;outline:none;background:#fff}
+  input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
   .btn{height:38px;border-radius:9px;border:1px solid transparent;padding:0 16px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
   .btn.ghost{background:#fff;border-color:#cfd7e3;color:#334155}
   .btn.ghost:hover{border-color:#94a3b8;background:#f8fafc}
   .btn.primary{background:var(--blue);color:#fff;font-weight:600;font-size:15px;height:42px;padding:0 26px}
   .btn.primary:hover{background:var(--blue-dark)}
   .btn[disabled]{opacity:.55;cursor:default}
+  .btn.small{height:34px;padding:0 14px;font-size:13px}
+  .btn.primary.small{height:34px;padding:0 16px;font-size:13.5px}
   .actions{display:flex;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap}
   .hint{color:var(--muted);font-size:13px}
   .hint.err{color:var(--red)}
   .hint.ok{color:var(--green)}
   .hidden{display:none !important}
+
+  /* 结构方案卡片 */
+  .sgroup-title{font-size:12.5px;color:var(--muted);margin:12px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .sgroup-title .sgroup-note{color:#9aa6b8;font-size:11.5px}
+  .scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:10px}
+  .scard{position:relative;display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px 10px;cursor:pointer;font:inherit;color:var(--text);transition:border-color .15s,background .15s,box-shadow .15s}
+  .scard:hover{border-color:#a9bde6;background:#fafbff}
+  .scard.active{border-color:var(--blue);background:#f2f7ff;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+  .scard:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .scard .top{display:flex;align-items:center;gap:7px;margin-bottom:2px}
+  .scard .ttl{font-weight:600;font-size:14px;line-height:1.35}
+  .scard .picked{margin-left:auto;color:var(--blue);font-size:11.5px;font-weight:600;white-space:nowrap}
+  .scard .bd{font-size:12px;color:var(--muted);margin-top:1px}
+  .scard .ds{font-size:12.5px;color:#475569;margin-top:4px;line-height:1.55}
+  .scard .exp{font-size:12px;margin-top:6px;font-weight:600}
+  .scard .exp.ok{color:var(--green)} .scard .exp.fail{color:var(--red)} .scard .exp.none{color:var(--muted);font-weight:400}
+  .scard-empty{border:1px dashed #c3cfe2;border-radius:11px;padding:14px;color:var(--muted);font-size:13px;background:#fafbfd}
+  .tag{font-size:11px;border-radius:999px;padding:1px 8px;white-space:nowrap;line-height:1.5;flex-shrink:0}
+  .tag.real{background:#e7f0ff;color:#1d4ed8;border:1px solid #c7d7fb}
+  .tag.demo{background:#fff7e6;color:#a16207;border:1px solid #fde68a}
+  .struct-tools{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
+  .step-panel{margin-top:10px;border:1px dashed #c3cfe2;border-radius:11px;padding:13px 14px 11px;background:#f8fafd}
+  .step-row{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+  .step-row label{flex:0 0 118px;color:var(--muted);font-size:12.5px;font-weight:400;margin:0}
+  .step-row select{flex:1;min-width:240px;max-width:520px;height:36px}
+  .step-panel .hint{margin-top:2px;font-size:12.5px}
+  @media(max-width:640px){.scards{grid-template-columns:1fr}}
 
   .verdict{display:flex;align-items:center;gap:14px;border-radius:12px;padding:14px 18px;margin-bottom:14px;border:1px solid var(--line)}
   .verdict .label{font-size:12.5px;color:var(--muted)}
@@ -61,7 +93,6 @@
   table.corr th,table.corr td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
   table.corr th{background:#f2f5fa;font-weight:600}
   .res-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
-  .btn.primary.small{height:34px;padding:0 16px;font-size:13.5px}
   .applied-tag{color:var(--green);font-weight:600}
   .console{margin-top:14px;color:var(--muted);font-size:12px}
   .console pre{background:#0f172a;color:#dbe6f5;border-radius:9px;padding:10px 12px;overflow:auto;max-height:180px;font-size:12px;line-height:1.5}
@@ -73,7 +104,7 @@
 <div class="top">
   <div>
     <h1>板卡与结构协同检查助手</h1>
-    <p class="sub">板卡几何 × 结构参数 → ① 安装孔对位　② 接口遮挡　③ 限高冲突　· 本地离线运行</p>
+    <p class="sub">板卡几何 × 结构方案 → ① 安装孔对位　② 接口遮挡　③ 限高冲突　· 本地离线运行</p>
   </div>
   <span class="badge">board-mech-check</span>
 </div>
@@ -81,19 +112,41 @@
 <main>
   <section class="card">
     <div class="field">
-      <label>① 板卡数据（来自嘉立创EDA 工程提取，已存档）</label>
+      <label for="board">① 板卡数据 <span class="lab-note">（来自嘉立创EDA 工程提取，已存档）</span></label>
       <div class="row">
         <select id="board"></select>
         <button id="btn-refresh" class="btn ghost" title="重新从嘉立创EDA提取（需要客户端已登录）">从 EDA 刷新</button>
       </div>
     </div>
+
     <div class="field">
-      <label>② 结构参数（外壳 / 支架）</label>
-      <div class="row">
-        <select id="structure"></select>
-        <button id="btn-open-struct" class="btn ghost" title="查看这个结构参数的 JSON">查看参数</button>
+      <label>② 结构方案 <span class="lab-note">（外壳 / 支架 —— 点卡片即选中并检查；选方案会自动切到它的配套板卡）</span></label>
+      <div class="sgroup-title">真实方案 <span class="sgroup-note">你自己的外壳 / STEP 自动识别 / 手写参数</span></div>
+      <div id="struct-real" class="scards"></div>
+      <div class="sgroup-title" id="demo-title">演示夹具 <span class="sgroup-note">人工造的测试夹具，用来看三类检查怎么抓错</span></div>
+      <div id="struct-demo" class="scards"></div>
+      <div class="struct-tools">
+        <button id="btn-open-struct" class="btn ghost small" title="查看选中方案的 structure.json 原文">查看选中方案的 JSON</button>
+        <button id="btn-toggle-step" class="btn ghost small" title="粘贴外壳 STEP 路径，自动生成结构参数草稿">＋ 用外壳 STEP 生成结构方案</button>
+      </div>
+      <div id="step-panel" class="step-panel hidden">
+        <div class="step-row">
+          <label for="step-path">外壳 STEP 路径</label>
+          <input id="step-path" type="text" spellcheck="false" placeholder="粘贴 .step 文件完整路径，例如 D:/嘉立创PCB step文件/外壳.step">
+        </div>
+        <div class="step-row">
+          <label for="step-board">配套板卡</label>
+          <select id="step-board"></select>
+        </div>
+        <div class="step-row">
+          <label for="step-title">显示名称（可选）</label>
+          <input id="step-title" type="text" placeholder="例如：外壳 v3">
+          <button id="btn-step-gen" class="btn primary small">生成结构方案</button>
+        </div>
+        <div class="hint">自动识别螺柱、开窗、内腔并自动对齐板卡；板厚 1.6mm、普锣、位置公差 0.05mm 等假设会写进草稿，生成后请点「查看选中方案的 JSON」核对。</div>
       </div>
     </div>
+
     <div class="actions">
       <button id="btn-run" class="btn primary">开始检查</button>
       <span id="hint" class="hint"></span>
@@ -130,6 +183,8 @@ const $ = (id) => document.getElementById(id);
 const CN = { PASS: '通过', WARN: '注意', FAIL: '不通过', SKIPPED: '跳过' };
 const ITEM_NAMES = { mounting_holes: '① 安装孔对位', interfaces: '② 接口遮挡', height: '③ 限高冲突' };
 let OPTIONS = null;
+let BOARDS = [];
+let selCase = null;
 let last = null;
 
 async function api(path, opts) {
@@ -146,6 +201,10 @@ function setHint(msg, cls) {
   h.className = 'hint' + (cls ? ' ' + cls : '');
 }
 
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function fillSelect(sel, items, prev) {
   sel.innerHTML = '';
   items.forEach(it => {
@@ -157,31 +216,83 @@ function fillSelect(sel, items, prev) {
   if (prev && items.some(it => it.value === prev)) sel.value = prev;
 }
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function structMeta(caseId) {
+  return ((OPTIONS && OPTIONS.structures) || []).find(s => s.case === caseId) || null;
+}
+function structTitle(caseId) {
+  const m = structMeta(caseId);
+  return m ? m.title : caseId;
+}
+
+function cardHtml(s) {
+  const demo = s.kind === 'demo';
+  const tag = `<span class="tag ${demo ? 'demo' : 'real'}">${demo ? '演示' : '真实'}</span>`;
+  const picked = s.case === selCase ? '<span class="picked">✓ 已选</span>' : '';
+  const board = s.board ? `配套板卡：${esc(s.board)}` : '未声明配套板卡';
+  let exp = '';
+  if (s.expected) {
+    const cls = s.expected_kind === 'fail' ? 'fail' : (s.expected_kind === 'ok' ? 'ok' : 'none');
+    exp = `<div class="exp ${cls}">预期：${esc(s.expected)}</div>`;
+  }
+  return `<button type="button" class="scard${s.case === selCase ? ' active' : ''}" data-case="${esc(s.case)}" title="点击选中并检查">
+      <div class="top"><span class="ttl">${esc(s.title)}</span>${tag}${picked}</div>
+      <div class="bd">${board}</div>
+      <div class="ds">${esc(s.desc || '')}</div>${exp}
+    </button>`;
+}
+
+function renderStructureCards() {
+  const all = (OPTIONS && OPTIONS.structures) || [];
+  const real = all.filter(s => s.kind !== 'demo');
+  const demo = all.filter(s => s.kind === 'demo');
+  $('struct-real').innerHTML = real.map(cardHtml).join('')
+    || '<div class="scard-empty">还没有真实方案：点下面「＋ 用外壳 STEP 生成结构方案」自动生成一份，或把 structure.json 放进 cases/&lt;名字&gt;/ 目录。</div>';
+  $('struct-demo').innerHTML = demo.map(cardHtml).join('');
+  $('demo-title').classList.toggle('hidden', demo.length === 0);
+  $('struct-demo').classList.toggle('hidden', demo.length === 0);
+  document.querySelectorAll('.scard').forEach(el => {
+    el.addEventListener('click', () => selectCase(el.dataset.case, { switchBoard: true }));
+  });
+}
+
+function boardLabel(it) {
+  return it.name + (it.components ? `（${it.components} 器件 / ${it.holes} 孔）` : '（空板）');
+}
+
+function alignBoardToCase() {
+  const m = structMeta(selCase);
+  if (!m || !m.board) return false;
+  const b = BOARDS.find(x => x.name === m.board);
+  if (b && $('board').value !== b.value) {
+    $('board').value = b.value;
+    $('step-board').value = b.value;
+    return true;
+  }
+  return false;
 }
 
 async function loadOptions(keep) {
   OPTIONS = await api('/api/options');
-  const bsel = $('board'), ssel = $('structure');
+  const bsel = $('board');
   const prevB = (keep && bsel.value) || localStorage.getItem('bmc.board') || '';
-  const prevS = (keep && ssel.value) || localStorage.getItem('bmc.case') || '';
-  const boards = OPTIONS.boards.map(it => ({
-    value: it.stem,
-    label: it.name + (it.components ? `（${it.components} 器件 / ${it.holes} 孔）` : '（空板）')
-  }));
-  const structs = OPTIONS.structures.map(it => ({
-    value: it.case,
-    label: it.name + (it.board ? `　—　板：${it.board}` : '')
-  }));
-  fillSelect(bsel, boards, prevB || undefined);
-  fillSelect(ssel, structs, prevS || undefined);
-  const defB = boards.find(b => b.value === 'geom_firstboard');
-  const defS = structs.find(s => s.value === 'case4_enclosure_step');
-  if (!keep) {
-    if (defB && !localStorage.getItem('bmc.board')) bsel.value = defB.value;
-    if (defS && !localStorage.getItem('bmc.case')) ssel.value = defS.value;
+  BOARDS = ((OPTIONS.boards) || []).map(it => ({ value: it.stem, label: boardLabel(it), name: it.name }));
+  fillSelect(bsel, BOARDS, prevB || undefined);
+  fillSelect($('step-board'), BOARDS, prevB || undefined);
+  if (!keep && !localStorage.getItem('bmc.board')) {
+    const defB = BOARDS.find(b => b.value === 'geom_firstboard');
+    if (defB) { bsel.value = defB.value; $('step-board').value = defB.value; }
   }
+  const cases = ((OPTIONS.structures) || []).map(s => s.case);
+  const want = (keep && selCase) || localStorage.getItem('bmc.case') || '';
+  if (want && cases.includes(want)) {
+    selCase = want;
+  } else {
+    const real = (OPTIONS.structures || []).find(s => s.kind !== 'demo') || {};
+    selCase = cases.includes('case4_enclosure_step') ? 'case4_enclosure_step' : (real.case || cases[0] || null);
+  }
+  renderStructureCards();
+  if (!keep) alignBoardToCase();
+  if (selCase) localStorage.setItem('bmc.case', selCase);
 }
 
 function verdictClass(st) { return st === 'PASS' ? 'pass' : st === 'FAIL' ? 'fail' : 'warn'; }
@@ -192,7 +303,7 @@ function render(res) {
   const v = $('verdict'), st = res.status || 'FAIL';
   v.className = 'verdict ' + verdictClass(st);
   $('verdict-text').textContent = CN[st] || st;
-  const who = [`板卡：${esc(res.board_name)}`, `结构：${esc(res.case)}`];
+  const who = [`板卡：${esc(res.board_name)}`, `结构：${esc(structTitle(res.case))}`];
   if (res.fixed) who.push(`<span class="applied-tag">已应用 ${res.applied} 条结构侧修正并复测（原结果：${CN[res.before_status] || res.before_status}）</span>`);
   $('who').innerHTML = who.join('<br>');
 
@@ -254,11 +365,11 @@ function render(res) {
   $('console').textContent = res.console || '';
 }
 
-async function runCheck() {
-  const board = $('board').value, cs = $('structure').value;
+async function runCheck(doneMsg) {
+  const board = $('board').value, cs = selCase;
   localStorage.setItem('bmc.board', board);
-  localStorage.setItem('bmc.case', cs);
-  if (!board || !cs) { setHint('请先选择板卡与结构参数', 'err'); return; }
+  localStorage.setItem('bmc.case', cs || '');
+  if (!board || !cs) { setHint('请先选择板卡与结构方案', 'err'); return; }
   $('btn-run').disabled = true;
   setHint('检查中…');
   try {
@@ -268,12 +379,26 @@ async function runCheck() {
     });
     if (!res.ok) { setHint(res.error || '检查失败', 'err'); return; }
     render(res);
-    setHint('完成', 'ok');
+    setHint(doneMsg || '完成', 'ok');
   } catch (e) {
     setHint('请求失败：' + e, 'err');
   } finally {
     $('btn-run').disabled = false;
   }
+}
+
+async function selectCase(cs, opts) {
+  const o = opts || {};
+  if (!structMeta(cs)) return;
+  selCase = cs;
+  localStorage.setItem('bmc.case', cs);
+  renderStructureCards();
+  let switched = false;
+  if (o.switchBoard) switched = alignBoardToCase();
+  const msg = o.hintMsg || (switched
+    ? `已选「${structTitle(cs)}」，并自动切换配套板卡`
+    : `已选「${structTitle(cs)}」`);
+  await runCheck(msg);
 }
 
 async function applyFix() {
@@ -310,8 +435,7 @@ async function refreshFromEDA() {
     if (!r.ok) { setHint(r.error || '提取失败', 'err'); return; }
     await loadOptions(true);
     $('board').value = board;
-    setHint('已从 EDA 刷新板卡数据，正在重新检查…', 'ok');
-    await runCheck();
+    await runCheck('已从 EDA 刷新板卡数据并完成检查');
   } catch (e) {
     setHint('请求失败：' + e, 'err');
   } finally {
@@ -319,18 +443,59 @@ async function refreshFromEDA() {
   }
 }
 
-async function openStructure() {
-  const cs = $('structure').value;
-  if (!cs) return;
-  window.open('/struct?case=' + encodeURIComponent(cs), '_blank');
+function openStructure() {
+  if (!selCase) return;
+  window.open('/struct?case=' + encodeURIComponent(selCase), '_blank');
 }
 
-$('btn-run').addEventListener('click', runCheck);
+function toggleStepPanel() {
+  const p = $('step-panel');
+  p.classList.toggle('hidden');
+  if (!p.classList.contains('hidden')) {
+    $('step-board').value = $('board').value;
+    $('step-path').focus();
+  }
+}
+
+async function generateFromStep() {
+  const step_path = $('step-path').value.trim();
+  const board = $('step-board').value;
+  const title = $('step-title').value.trim();
+  if (!step_path) { setHint('请先粘贴外壳 STEP 文件的完整路径', 'err'); $('step-path').focus(); return; }
+  const btn = $('btn-step-gen');
+  btn.disabled = true;
+  setHint('正在识别外壳 STEP（找螺柱/开窗/内腔、对齐板卡，约 1 秒）…');
+  try {
+    const r = await api('/api/step_to_structure', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step_path, board, title })
+    });
+    if (!r.ok) { setHint(r.error || '生成失败', 'err'); return; }
+    await loadOptions(true);
+    $('step-panel').classList.add('hidden');
+    $('step-path').value = '';
+    $('step-title').value = '';
+    $('board').value = board;
+    $('step-board').value = board;
+    await selectCase(r.case, { switchBoard: false, hintMsg: r.message || `已生成「${r.title}」并检查` });
+  } catch (e) {
+    setHint('请求失败：' + e, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('btn-run').addEventListener('click', () => runCheck());
 $('btn-apply').addEventListener('click', applyFix);
 $('btn-refresh').addEventListener('click', refreshFromEDA);
 $('btn-open-struct').addEventListener('click', openStructure);
-$('board').addEventListener('change', runCheck);
-$('structure').addEventListener('change', runCheck);
+$('btn-toggle-step').addEventListener('click', toggleStepPanel);
+$('btn-step-gen').addEventListener('click', generateFromStep);
+$('board').addEventListener('change', () => {
+  localStorage.setItem('bmc.board', $('board').value);
+  $('step-board').value = $('board').value;
+  runCheck();
+});
 $('btn-quit').addEventListener('click', async (ev) => {
   ev.preventDefault();
   try { await api('/api/quit', { method: 'POST', body: '{}' }); } catch (e) {}
@@ -341,7 +506,7 @@ $('btn-quit').addEventListener('click', async (ev) => {
 (async function init() {
   try {
     await loadOptions(false);
-    setHint('选好板卡与结构参数后点“开始检查”，或直接切换下拉框');
+    if (!selCase) { setHint('请先选一块板卡与结构方案', 'err'); return; }
     await runCheck();
   } catch (e) {
     setHint('初始化失败：' + e, 'err');

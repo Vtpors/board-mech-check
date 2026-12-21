@@ -1,0 +1,7 @@
+{
+  "title": "演示·正常夹具",
+  "kind": "demo",
+  "desc": "人工夹具：4 个 M3 孔对位、USB 窗居中、6mm 内腔——用来对照「一切正常」的基准",
+  "expected": "全部通过（0 修正）",
+  "expected_kind": "ok"
+}

@@ -1,0 +1,7 @@
+{
+  "title": "演示·孔偏 2mm",
+  "kind": "demo",
+  "desc": "人工夹具：结构孔 H2 故意偏 2mm——用来看「安装孔对位」能不能抓错并给出修正",
+  "expected": "不通过（仅 H2）→ 应用修正后通过",
+  "expected_kind": "fail"
+}

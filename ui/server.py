@@ -7,6 +7,7 @@
   GET  /api/options           可选的板卡数据 / 结构参数
   POST /api/run               跑一次检查（调用 src/checks.py），返回汇总
   POST /api/apply             应用结构侧修正（apply_corrections）并复测 → 返回修正后的结果（闭环）
+  POST /api/step_to_structure 用外壳 STEP 自动生成结构参数草稿（step_to_structure.py）→ 出现在「真实方案」里
   POST /api/refresh           从嘉立创EDA重新提取某块板的数据（需客户端已登录）
   GET  /report?key=...        带样式的检查报告（Markdown → HTML）
   GET  /api/file?key=&name=   查看输出文件（result.json / corrections.json / structure_fixed.json）
@@ -61,16 +62,63 @@ def list_boards():
     return out
 
 
+def _auto_desc(structure: dict) -> str:
+    parts = []
+    n_mh = len(structure.get("mounting_holes") or [])
+    n_if = len(structure.get("interfaces") or [])
+    cav = (structure.get("cavity") or {}).get("height_mm")
+    if n_mh:
+        parts.append(f"安装孔 {n_mh} 个")
+    if n_if:
+        parts.append(f"接口开孔 {n_if} 个")
+    if cav is not None:
+        parts.append(f"内腔 {cav}mm")
+    return " · ".join(parts) or "结构参数"
+
+
 def list_structures():
-    out = []
+    """列出 cases/*/structure.json，并带上给界面卡片用的可读信息（title/kind/desc/expected）。"""
+    out, meta_order = [], {}
     for p in sorted(CASES.glob("*/structure.json")):
         case = p.parent.name
         try:
             d = json.loads(p.read_text(encoding="utf-8"))
         except Exception:
             d = {}
-        out.append({"case": case, "name": d.get("name") or case, "board": d.get("board"),
-                    "file": f"cases/{case}/structure.json"})
+        meta = {}
+        mp = p.parent / "ui_meta.json"
+        if mp.is_file():
+            try:
+                meta = json.loads(mp.read_text(encoding="utf-8"))
+            except Exception:
+                meta = {}
+        kind = meta.get("kind") if meta.get("kind") in ("real", "demo") else "real"
+        meta_order[case] = meta.get("order", 9)
+        board = d.get("board")
+        if meta.get("desc"):
+            desc = meta["desc"]
+        elif meta.get("auto"):
+            desc = f"{_auto_desc(d)}（STEP 自动识别草稿，假设见「查看选中方案的 JSON」）"
+        else:
+            desc = f"配套板卡：{board or '未指定'} · {_auto_desc(d)}"
+        expected = meta.get("expected")
+        exp_kind = meta.get("expected_kind")
+        if not exp_kind and expected:
+            exp_kind = "fail" if "不通过" in expected else ("ok" if "通过" in expected else None)
+        out.append({
+            "case": case,
+            "title": meta.get("title") or d.get("name") or case,
+            "kind": kind,
+            "board": board,
+            "desc": desc,
+            "expected": expected,
+            "expected_kind": exp_kind,
+            "auto": bool(meta.get("auto")),
+            "file": f"cases/{case}/structure.json",
+        })
+    out.sort(key=lambda x: (0 if x["kind"] == "real" else 1,
+                                meta_order.get(x["case"], 9),
+                                x["title"] if x["kind"] == "real" else x["case"]))
     return out
 
 
@@ -180,6 +228,74 @@ def apply_and_recheck(board_stem: str, case: str) -> dict:
         "console": (f"已应用 {applied} 条结构侧修正（原案例 structure.json 未被修改；修正后的参数见 structure_fixed.json）\n"
                     f"复测：{s1} → {s2}；剩余修正 {len(corr2)} 条"),
     }
+
+
+def generate_structure_from_step(step_path_raw: str, board_stem: str, title: str | None = None) -> dict:
+    """页面入口：调用 src/step_to_structure.py 从外壳 STEP 生成结构参数草稿 → cases/<slug>/。"""
+    raw = (step_path_raw or "").strip().strip('"').strip("'")
+    if not raw:
+        raise ValueError("请填外壳 STEP 文件的完整路径（例如 D:/嘉立创PCB step文件/外壳.step）")
+    p = Path(raw)
+    if not p.is_absolute():
+        p = ROOT / p
+    if not p.is_file():
+        raise ValueError(f"找不到 STEP 文件：{raw}")
+    if p.suffix.lower() not in (".step", ".stp"):
+        raise ValueError("只支持 .step / .stp 文件")
+    board_p = _resolve_board(board_stem)
+    src_dir = str(ROOT / "src")
+    if src_dir not in sys.path:
+        sys.path.insert(0, src_dir)
+    import step_to_structure as s2s
+
+    try:
+        res = s2s.generate(str(p), board_path=str(board_p))
+    except ValueError as e:
+        raise ValueError(f"STEP 识别失败：{e}")
+    st = res["structure"]
+    match = res.get("match") or {}
+
+    # 同一份 STEP 重新生成 → 覆盖原方案（不重复建文件夹）；否则用 auto_<文件名> 起新名
+    resolved = str(p.resolve())
+    slug = None
+    for mp in CASES.glob("*/ui_meta.json"):
+        try:
+            meta = json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if meta.get("auto") and meta.get("step_path") == resolved:
+            slug = mp.parent.name
+            break
+    if slug is None:
+        stem = re.sub(r"[^A-Za-z0-9_]+", "_", p.stem).strip("_").lower() or "step"
+        base = f"auto_{stem}"
+        slug, k = base, 2
+        while (CASES / slug).exists():
+            slug = f"{base}_{k}"
+            k += 1
+
+    title = (title or "").strip() or f"外壳：{p.stem}（STEP 自动识别）"
+    st["name"] = slug
+    cdir = CASES / slug
+    cdir.mkdir(parents=True, exist_ok=True)
+    (cdir / "structure.json").write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    n_mh = len(st.get("mounting_holes") or [])
+    n_if = len(st.get("interfaces") or [])
+    cav = (st.get("cavity") or {}).get("height_mm")
+    desc = f"由 {p.name} 自动识别：安装孔 {n_mh} 个、接口 {n_if} 个、内腔 {cav}mm"
+    if match.get("ambiguous"):
+        desc += "；⚠ 朝向未自动确定，请看 auto_notes"
+    elif match.get("how"):
+        desc += "；已自动对齐（开窗↔连接器消歧）"
+    meta = {"title": title, "kind": "real", "desc": desc, "expected": None, "expected_kind": None,
+            "auto": True, "step_path": resolved}
+    (cdir / "ui_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    n_asm = len(st.get("assumptions") or [])
+    n_note = len(st.get("auto_notes") or [])
+    msg = (f"已生成结构参数草稿「{title}」→ cases/{slug}/structure.json"
+           f"（含 {n_asm} 条假设、{n_note} 条提醒，点「查看选中方案的 JSON」可核对）")
+    return {"ok": True, "case": slug, "title": title, "message": msg,
+            "assumptions": st.get("assumptions") or [], "auto_notes": st.get("auto_notes") or []}
 
 
 def refresh_board(stem: str) -> dict:
@@ -359,6 +475,10 @@ h1{{max-width:1000px;margin:0 auto 12px;font:600 18px 'Microsoft YaHei UI',sans-
                 self._json(r, 200 if r.get("ok") else 400)
             elif u.path == "/api/apply":
                 r = apply_and_recheck(str(body.get("board") or ""), str(body.get("case") or ""))
+                self._json(r, 200 if r.get("ok") else 400)
+            elif u.path == "/api/step_to_structure":
+                r = generate_structure_from_step(str(body.get("step_path") or ""), str(body.get("board") or ""),
+                                                 body.get("title"))
                 self._json(r, 200 if r.get("ok") else 400)
             elif u.path == "/api/refresh":
                 r = refresh_board(str(body.get("board") or ""))

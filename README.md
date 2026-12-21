@@ -43,6 +43,7 @@
 | `data/geom_*.json` | 三块云端板 + 本地空板的提取结果（回归基准） |
 | `cases/` | 4 个案例：结构参数 `structure.json`、预期 `expected.json`、输出 `out/`；case4 含真实外壳 STEP |
 | `cases/ASSUMPTIONS.md` | **案例假设清单**：哪些是实测、哪些是夹具/假设（必读） |
+| `cases/<case>/ui_meta.json` | 界面卡片用的中文名/分组（real·demo）/说明/预期（不影响检查；缺省时自动生成） |
 | `ui/index.html` | 小 App 前端：本地网页（下拉选板卡/结构 → 开始检查 → 显示总评/三类/修正；纯离线、无 CDN） |
 | `ui/server.py` | 小 App 后端：Python 标准库 `http.server`（接口：options / run / refresh / report / struct / quit） |
 | `start_app.bat` | **双击启动小 App**（pythonw 起服务 + 自动开浏览器） |
@@ -58,12 +59,13 @@
 
 双击仓库根目录的 **`start_app.bat`** → 浏览器自动打开「板卡与结构协同检查助手」页面：
 
-1. 下拉选 **板卡数据**、**结构参数**（默认已选好：我的第一块电路板 + case4 真实外壳）
-2. 点 **「开始检查」**（或切换下拉框也会自动跑）→ 直接显示 `总评：通过/不通过`、三类检查的通过/不通过数、修正建议、坐标系提醒
+1. ① 板卡数据下拉选板（默认 `我的第一块电路板`）；② **结构方案是卡片单选**，分两组：**真实方案**（默认 `真实外壳（Fusion STEP）`，以及你在页面里用 STEP 生成的方案）和**演示夹具**（`演示·正常夹具` / `演示·孔偏 2mm` / `演示·开窗遮挡+超高`）。卡片上写明中文名、真实/演示标签、配套板卡、一句话说明、预期结果；**点卡片即选中并检查，并自动切到它的配套板卡**
+2. 点 **「开始检查」**（换板卡、点卡片也都会自动跑）→ 显示 `总评：通过/注意/不通过`、三类检查卡、修正建议、坐标系提醒
 3. 若总评 **不通过**（出现修正建议）：点 **「应用 N 条修正并复测」** → 自动应用**结构侧**修正并重新检查，
    页面直接显示修正后的总评（原案例文件不会被改；可点「修正后的结构参数 JSON」查看回填值）
-4. 点 **「查看完整报告」** 看排版好的报告；**「查看参数」** 看结构参数 JSON；**「从 EDA 刷新」** 重新从嘉立创EDA 提取（需客户端已登录）
-5. 用完点页面底部 **「退出服务」**
+4. **「＋ 用外壳 STEP 生成结构方案」**：粘贴 `.step` 文件路径 → 选配套板卡 →（可选）填显示名称 →「生成结构方案」；自动识别草稿出现在「真实方案」里并立刻检查
+5. **「查看选中方案的 JSON」** 看 structure.json 原文；**「查看完整报告」** 看排版好的报告；**「从 EDA 刷新」** 重新从嘉立创EDA 提取（需客户端已登录）
+6. 用完点页面底部 **「退出服务」**
 
 原理：`start_app.bat` 用 `pythonw` 在 `127.0.0.1` 随机端口起一个本地服务（`ui/server.py`），
 页面只是壳，判定逻辑仍是 `src/checks.py`；数据不出本机，不需要联网，不需要额外安装任何包。
@@ -71,7 +73,7 @@
 ## 一键验收（Windows，不用敲命令）
 
 双击仓库根目录的 **`verify.bat`**（或在黑框里输入 `verify.bat` 回车）。它会：
-跑完全部 7 项（20/39/51/53/22/44 全过 + 篡改演示）→ 自动把 case4 的外壳开窗故意挪 6.65mm 验证「接口遮挡 FAIL + 修正」能抓到 → 打开 `cases/case4_enclosure_step/out/report.md`。
+跑完全部 7 项（20/39/51/53/35/44 全过 + 篡改演示）→ 自动把 case4 的外壳开窗故意挪 6.65mm 验证「接口遮挡 FAIL + 修正」能抓到 → 打开 `cases/case4_enclosure_step/out/report.md`。
 
 > 为什么不用直接敲 `python`：若你的 cmd 里 `python` 指向 Windows 应用商店的占位程序（执行后什么都不输出），
 > 就是没找到真 Python。`verify.bat` 里写死了本机 WorkBuddy 自带 Python 的路径（`%USERPROFILE%\.workbuddy\binaries\python\versions\3.13.12\python.exe`），
@@ -106,7 +108,7 @@ python tests/test_geometry.py       # 20/20
 python tests/verify_boards.py       # 39/39
 python tests/test_checks_unit.py    # 51/51
 python tests/run_cases.py           # 53/53（重跑 4 个案例并与预期比对）
-python tests/test_app_api.py        # 22/22（小 App 后端接口：options/run/apply/report/struct/file）
+python tests/test_app_api.py        # 35/35（小 App 后端接口：options/run/apply/step_to_structure/report/struct/file）
 python tests/test_step_to_structure.py  # 44/44（STEP→结构参数草稿→检查 闭环）
 ```
 

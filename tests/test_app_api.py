@@ -57,6 +57,16 @@ def main():
         cases = [s["case"] for s in opt.get("structures", [])]
         ok("geom_firstboard" in stems and "geom_chassis" in stems, "options 列出板卡数据", stems)
         ok("case4_enclosure_step" in cases and "case1_normal_firstboard" in cases, "options 列出结构参数", cases)
+        by = {s["case"]: s for s in opt["structures"]}
+        ok(all(s.get("title") and s.get("kind") in ("real", "demo") and s.get("desc") for s in opt["structures"]),
+           "options: 每个结构方案都有 title/kind/desc（界面卡片用）")
+        ok(by["case4_enclosure_step"]["kind"] == "real" and "真实外壳" in by["case4_enclosure_step"]["title"],
+           "options: case4 = 真实方案「真实外壳（Fusion STEP）」", by["case4_enclosure_step"]["title"])
+        ok(by["case2_hole_offset_2mm"]["kind"] == "demo" and by["case2_hole_offset_2mm"]["expected_kind"] == "fail",
+           "options: case2 = 演示夹具、预期不通过", by["case2_hole_offset_2mm"])
+        ok([s["case"] for s in opt["structures"]][:3] == ["case4_enclosure_step", "case1_normal_firstboard", "case2_hole_offset_2mm"]
+           and opt["structures"][0]["kind"] == "real",
+           "options: 真实方案排前、演示按 case1/2/3 排", [s["case"] for s in opt["structures"]])
 
         # case4：真实外壳 → 应 PASS，且带对称孔位提醒
         st, raw = req(base, "/api/run", {"board": "geom_firstboard", "case": "case4_enclosure_step"})
@@ -112,6 +122,44 @@ def main():
         ok(st == 400 and "没有修正建议" in raw, "apply: case4 无修正 → 400")
         st, raw = req(base, "/api/apply", {"board": "geom_firstboard", "case": "nope"})
         ok(st == 400, "apply: 未知 case → 400")
+
+        # ---- /api/step_to_structure：页面入口「用外壳 STEP 生成结构方案」（写临时 cases 目录，不污染仓库） ----
+        import tempfile, shutil
+        old_cases = server.CASES
+        tmp = Path(tempfile.mkdtemp(prefix="bmc_cases_"))
+        server.CASES = tmp
+        try:
+            step_abs = str(ROOT / "cases" / "case4_enclosure_step" / "enclosure.step")
+            st, raw = req(base, "/api/step_to_structure", {"step_path": step_abs, "board": "geom_firstboard", "title": "外壳测试方案"})
+            g = json.loads(raw)
+            ok(st == 200 and g.get("ok") and g.get("case", "").startswith("auto_"),
+               "step: 生成成功，方案目录 auto_<文件名>", g.get("error") or g.get("case"))
+            cdir = tmp / g["case"]
+            ok((cdir / "structure.json").is_file() and (cdir / "ui_meta.json").is_file(),
+               "step: 写出 structure.json + ui_meta.json")
+            meta = json.loads((cdir / "ui_meta.json").read_text(encoding="utf-8"))
+            ok(meta.get("title") == "外壳测试方案" and meta.get("kind") == "real" and meta.get("auto") is True
+               and meta.get("step_path", "").lower().endswith("enclosure.step"),
+               "step: ui_meta = 真实方案 + 显示名 + 记录 STEP 路径", meta)
+            stt = json.loads((cdir / "structure.json").read_text(encoding="utf-8"))
+            ok(len(stt.get("mounting_holes") or []) == 4 and stt.get("transform")
+               and (stt.get("interfaces") or [{}])[0].get("designator") == "USB1",
+               "step: 生成的结构参数含 4 孔 + 自动对齐 + USB1 开窗", stt.get("transform"))
+            st, raw = req(base, "/api/step_to_structure", {"step_path": step_abs, "board": "geom_firstboard"})
+            g2 = json.loads(raw)
+            ok(st == 200 and g2.get("case") == g["case"] and len(list(tmp.iterdir())) == 1,
+               "step: 同一 STEP 再生成 → 覆盖原方案（不重复建目录）", g2.get("case"))
+            st, raw = req(base, "/api/step_to_structure", {"step_path": "D:/nope/nope.step", "board": "geom_firstboard"})
+            ok(st == 400 and "找不到" in raw, "step: 不存在的路径 → 400 提示找不到")
+            st, raw = req(base, "/api/step_to_structure", {"step_path": str(ROOT / "README.md"), "board": "geom_firstboard"})
+            ok(st == 400 and ".step" in raw, "step: 非 STEP 文件 → 400")
+            st, raw = req(base, "/api/step_to_structure", {"step_path": step_abs, "board": "no_such_board"})
+            ok(st == 400, "step: 未知板卡 → 400")
+            st, raw = req(base, "/api/step_to_structure", {"step_path": "", "board": "geom_firstboard"})
+            ok(st == 400 and "路径" in raw, "step: 空路径 → 400")
+        finally:
+            server.CASES = old_cases
+            shutil.rmtree(tmp, ignore_errors=True)
 
         st, raw = req(base, "/api/run", {"board": "geom_firstboard", "case": "no_such_case"})
         ok(st == 400 and json.loads(raw).get("ok") is False, "run: 未知 case → 400")
